@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HandWrite Studio 1.3 — a paginated handwriting-style document workspace.">
+<title>HandWrite Studio 1.3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Coming+Soon&family=Dancing+Script:wght@400;500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Shadows+Into+Light&family=Homemade+Apple&family=Handlee&family=Architects+Daughter&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="HandWrite Studio home"><span class="brand-mark">✍</span><span><strong>HandWrite</strong><small>STUDIO <b>1.3</b></small></span></a>
+  <div class="top-actions"><span class="status"><i></i> Saved in this browser</span><button class="btn btn-outline" id="newBtn">New</button><button class="btn btn-primary" id="exportTopBtn">Export ↗</button></div>
+</header>
+<main class="app-shell">
+  <section class="intro"><div><p class="eyebrow">VERSION 1.3 · DOCUMENT CONTROL & RECOVERY</p><h1>Give your words a <em>handwritten</em> feel.</h1><p class="subtitle">Edit, paginate, personalize and export your writing. Your working draft stays in this browser.</p></div><div class="intro-doodle" aria-hidden="true">〰<br><span>Dear you,</span></div></section>
+  <section class="workspace">
+    <aside class="panel editor-panel">
+      <div class="panel-heading"><div><span class="step">01</span><h2>Your text</h2></div><span class="muted" id="wordCount">0 words</span></div>
+      <label class="sr-only" for="sourceText">Enter text to transform</label>
+      <textarea id="sourceText" spellcheck="true" placeholder="Start typing here…">Dear friend,
+
+Some words are worth slowing down for. A kind thought, a little encouragement, or a memory worth keeping can feel extra special when it looks handwritten.
+
+Keep creating, keep sharing, and never underestimate the power of a thoughtful note.
+
+With warm wishes,
+Your friend</textarea>
+      <div class="upload-zone" id="dropZone"><div class="upload-icon">↑</div><div><strong>Import a document</strong><span>.txt, .md, .csv, .docx or text-based .pdf</span></div><label class="btn btn-small btn-outline" for="fileInput">Browse</label><input id="fileInput" type="file" accept=".txt,.md,.csv,.docx,.pdf" hidden></div>
+      <div class="editor-actions">
+        <button class="btn btn-small btn-outline" id="insertBreakBtn" type="button">↵ Insert page break</button>
+        <button class="btn btn-small btn-outline" id="sampleBtn" type="button">Load sample</button>
+      </div>
+      <div class="editor-footer"><span id="fileStatus">Draft ready</span><span id="saveTimeLabel">Recovery enabled</span></div>
+      <div class="tip">✦ Blank lines separate paragraphs. Preview pagination updates as you type.</div>
+      <div class="setting-group"><label class="setting-label" for="projectName">Document name</label><input id="projectName" class="text-input" value="My handwritten document" maxlength="100"></div>
+      <div class="project-box">
+        <div class="project-box-title">Templates & project recovery</div>
+        <label class="setting-label" for="templateSelect">Start from a template</label>
+        <div class="inline-control"><select id="templateSelect" class="form-select"><option value="letter">Personal letter</option><option value="journal">Journal entry</option><option value="notes">Study notes</option><option value="manuscript">Manuscript page</option><option value="blank">Blank document</option></select><button class="btn btn-small btn-outline" id="applyTemplateBtn" type="button">Apply</button></div>
+        <label class="setting-label" for="savedProjectSelect">Saved projects on this device</label>
+        <select id="savedProjectSelect" class="form-select"><option value="">No saved copies yet</option></select>
+        <div class="project-buttons"><button class="btn btn-small btn-outline" id="saveCopyBtn" type="button">Save copy</button><button class="btn btn-small btn-outline" id="openProjectBtn" type="button">Open</button><button class="btn btn-small btn-outline" id="deleteProjectBtn" type="button">Delete</button></div>
+        <div class="project-buttons"><button class="text-button" id="backupBtn" type="button">Download backup JSON</button><button class="text-button" id="restoreBtn" type="button">Restore backup</button><input id="restoreInput" type="file" accept=".json,application/json" hidden></div>
+        <p class="project-hint">Autosave recovers the current draft. Save copy keeps named versions in this browser; backup JSON lets you move a project manually.</p>
+      </div>
+      <div class="setting-group"><label class="setting-label" for="headerText">Header (optional)</label><input id="headerText" class="text-input" placeholder="e.g. Personal letter"></div>
+      <div class="setting-group"><label class="setting-label" for="footerText">Footer (optional)</label><input id="footerText" class="text-input" placeholder="e.g. With love"></div>
+    </aside>
+    <section class="panel preview-panel">
+      <div class="panel-heading preview-heading"><div><span class="step">02</span><h2>Document preview</h2></div><div class="preview-tools"><button class="icon-btn" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button><span id="zoomLabel" class="muted">80%</span><button class="icon-btn" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button></div></div>
+      <div class="preview-toolbar"><button class="btn btn-small btn-outline" id="prevPage">← Previous</button><span class="muted" id="pageIndicator">Page 1 of 1</span><button class="btn btn-small btn-outline" id="nextPage">Next →</button></div>
+      <div class="paper-stage" id="paperStage"><div id="pagesHost"></div></div>
+      <div class="preview-caption"><span id="pageCaption">A4 · Portrait · Lined</span><span id="saveStatus"><span class="tiny-dot"></span> Autosave on</span></div>
+      <div class="thumbnail-strip" id="thumbnails" aria-label="Page thumbnails"></div>
+    </section>
+    <aside class="panel settings-panel">
+      <div class="panel-heading"><div><span class="step">03</span><h2>Customize</h2></div></div>
+      <div class="setting-group"><label class="setting-label" for="fontSelect">Handwriting style</label><select id="fontSelect" class="form-select">
+        <option value="caveat">Caveat — casual & natural</option><option value="kalam">Kalam — neat handwriting</option><option value="patrick">Patrick Hand — clear print</option><option value="dancing">Dancing Script — elegant</option><option value="coming">Coming Soon — friendly</option><option value="shadows">Shadows Into Light — airy</option><option value="homemade">Homemade Apple — script</option><option value="handlee">Handlee — relaxed</option><option value="architects">Architects Daughter — tidy</option>
+      </select><div class="font-sample-row"><button class="font-chip selected" data-font="caveat"><span class="sample caveat">Abc</span><small>Caveat</small></button><button class="font-chip" data-font="kalam"><span class="sample kalam">Abc</span><small>Kalam</small></button><button class="font-chip" data-font="patrick"><span class="sample patrick">Abc</span><small>Patrick</small></button></div></div>
+      <div class="setting-group"><div class="label-line"><label class="setting-label" for="fontSize">Writing size</label><output id="fontSizeOut">22 px</output></div><input id="fontSize" type="range" min="14" max="34" value="22"><div class="range-labels"><span>Small</span><span>Large</span></div></div>
+      <div class="setting-group"><div class="label-line"><label class="setting-label" for="lineSpacing">Line spacing</label><output id="lineSpacingOut">1.55×</output></div><input id="lineSpacing" type="range" min="11" max="24" value="15"><div class="range-labels"><span>Compact</span><span>Airy</span></div></div>
+      <div class="setting-group"><label class="setting-label">Ink color</label><div class="color-options"><button class="color-dot ink-blue selected" data-color="#234e82" title="Blue ink" aria-label="Blue ink"></button><button class="color-dot ink-black" data-color="#252525" title="Black ink" aria-label="Black ink"></button><button class="color-dot ink-teal" data-color="#247c78" title="Teal ink" aria-label="Teal ink"></button><button class="color-dot ink-burgundy" data-color="#873e52" title="Burgundy ink" aria-label="Burgundy ink"></button></div></div>
+      <div class="setting-group"><label class="setting-label">Paper style</label><div class="page-options"><button class="page-option selected" data-page="lined"><span class="page-mini lined"></span><small>Lined</small></button><button class="page-option" data-page="plain"><span class="page-mini plain"></span><small>Plain</small></button><button class="page-option" data-page="notebook"><span class="page-mini notebook"></span><small>Notebook</small></button></div></div>
+      <div class="setting-group settings-grid"><div><label class="setting-label" for="paperSize">Paper size</label><select id="paperSize" class="form-select"><option value="A4">A4</option><option value="Letter">US Letter</option><option value="A5">A5</option></select></div><div><label class="setting-label" for="orientation">Orientation</label><select id="orientation" class="form-select"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div></div>
+      <div class="setting-group"><div class="label-line"><label class="setting-label" for="marginSize">Page margins</label><output id="marginOut">18 mm</output></div><input id="marginSize" type="range" min="10" max="30" value="18"><div class="range-labels"><span>Narrow</span><span>Wide</span></div></div>
+      <div class="setting-group"><label class="setting-label" for="variation">Natural variation</label><div class="label-line"><input id="variation" type="range" min="0" max="4" value="2"><output id="variationOut">Subtle</output></div><div class="range-labels"><span>Neat</span><span>More natural</span></div></div>
+      <div class="setting-group"><label class="setting-label">Export</label><div class="export-options">
+        <button class="export-choice selected" data-format="pdf"><span class="file-badge pdf">PDF</span><span><strong>PDF document</strong><small>Print-ready layout</small></span><span class="radio-mark"></span></button>
+        <button class="export-choice" data-format="docx"><span class="file-badge word">W</span><span><strong>Word document</strong><small>Editable .docx file</small></span><span class="radio-mark"></span></button>
+        <button class="export-choice" data-format="png"><span class="file-badge png">PNG</span><span><strong>Page images</strong><small>One PNG per page</small></span><span class="radio-mark"></span></button>
+      </div></div>
+      <button class="btn btn-primary export-main" id="exportBtn">Export as PDF ↗</button>
+      <p class="export-note">PDF uses your browser’s print dialog. PNG export downloads each page separately. Word files use editable paragraphs; exact visual matching depends on fonts installed in Word.</p>
+      <div class="cloud-note"><strong>Cloud-ready foundation</strong><span>Project storage is isolated behind a storage adapter. Account login and server sync are not enabled in this version.</span></div>
+    </aside>
+  </section>
+  <footer class="app-footer"><span>✍ HandWrite Studio 1.3</span><span>Notes, letters, stories and creative projects.</span><span>Local-first · Cloud-ready architecture</span></footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.js"></script>
+<script src="app.js"></script>
+</body></html>

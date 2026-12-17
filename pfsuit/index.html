@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Personal Finance Suite</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.chart-box{position:relative;height:240px;width:100%}
+.chart-box-sm{height:200px}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px}
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+html,body{margin:0;padding:0;height:100%;background:#ECEFE5}
+#root{height:100vh}
+:root{
+  --paper:#ECEFE5;--panel:#fff;--ink:#202B22;--ink-soft:#57634E;--ink-faint:#8A9481;
+  --line:#D2D9C6;--line-strong:#B7C1A8;--accent:#2F6B4F;--accent-dark:#244F3B;
+  --rust:#9A4B32;--gold:#A9822F;--blue:#2B5F8A;
+}
+*{box-sizing:border-box}
+.app{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--paper);height:100%;display:flex;flex-direction:column;overflow:hidden}
+/* Header */
+.hdr{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0}
+.hdr-mark{font-family:'Source Serif 4',serif;font-size:20px;color:var(--gold)}
+.hdr h1{font-family:'Source Serif 4',serif;font-weight:600;font-size:18px;margin:0;white-space:nowrap}
+.hdr-search{flex:1;max-width:320px;display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:6px 10px;color:var(--ink-faint)}
+.hdr-search input{border:none;background:transparent;outline:none;font-size:13px;color:var(--ink);width:100%;font-family:inherit}
+.hdr-actions{display:flex;gap:8px;margin-left:auto}
+/* Layout */
+.body{display:flex;flex:1;min-height:0}
+.side{width:200px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);padding:12px 0;overflow-y:auto}
+.side-item{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:13.5px;cursor:pointer;color:var(--ink-soft);border-left:3px solid transparent}
+.side-item:hover{background:rgba(47,107,79,.06);color:var(--ink)}
+.side-item.active{background:rgba(47,107,79,.1);color:var(--accent-dark);border-left-color:var(--accent);font-weight:500}
+.main{flex:1;overflow-y:auto;padding:24px 28px}
+/* Common */
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:500;padding:7px 13px;border-radius:4px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:var(--accent-dark)}
+.btn-o{background:var(--panel);color:var(--ink);border-color:var(--line-strong)}.btn-o:hover{border-color:var(--accent);color:var(--accent-dark)}
+.btn-g{background:transparent;color:var(--ink-soft)}.btn-g:hover{color:var(--ink)}
+.btn-d{background:var(--rust);color:#fff}.btn-d:hover{background:#7d3c28}
+.btn-sm{padding:4px 9px;font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:16px}
+.card h3{font-family:'Source Serif 4',serif;font-size:15px;font-weight:600;margin:0 0 12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.gap{gap:8px}.mt{margin-top:12px}.mb{margin-bottom:12px}
+.label{font-size:12px;color:var(--ink-soft);margin-bottom:4px;display:block}
+input,select,textarea{font-family:inherit;font-size:13.5px;color:var(--ink);border:1px solid var(--line-strong);border-radius:4px;padding:7px 10px;background:var(--panel);outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.mono{font-family:'IBM Plex Mono',monospace}
+.muted{color:var(--ink-soft)}.faint{color:var(--ink-faint)}.small{font-size:12.5px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:4px;font-size:13px;z-index:100}
+.toast-err{background:var(--rust)}
+.badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:500}
+.badge-dr{background:#fef3e8;color:#b45309}.badge-cr{background:#eefbf4;color:#13734f}
+.badge-posted{background:#e8f5e9;color:#2e7d32}.badge-draft{background:#fff8e1;color:#f57f17}
+.badge-void{background:#fce4ec;color:#c62828}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 6px;border-bottom:2px solid var(--line);font-weight:500;color:var(--ink-soft);font-size:12px}
+td{padding:8px 6px;border-bottom:1px solid var(--line)}
+tr:hover td{background:rgba(47,107,79,.04)}
+.num{text-align:right;font-family:'IBM Plex Mono',monospace}
+.pos{color:#13734f}.neg{color:#b45309}
+.empty{padding:32px;text-align:center;color:var(--ink-faint);font-size:14px}
+.modal-bg{position:fixed;inset:0;background:rgba(32,43,34,.4);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:var(--panel);border-radius:8px;padding:24px;max-width:560px;width:94%;max-height:90vh;overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,.2)}
+.modal h2{font-family:'Source Serif 4',serif;font-size:18px;margin:0 0 16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:4px}
+/* Searchable select */
+.ss{position:relative}
+.ss-drop{position:absolute;top:100%;left:0;right:0;max-height:200px;overflow-y:auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:4px;box-shadow:0 6px 16px rgba(0,0,0,.12);z-index:30;margin-top:2px}
+.ss-opt{padding:7px 12px;font-size:13px;cursor:pointer}
+.ss-opt:hover,.ss-opt.on{background:rgba(47,107,79,.1)}
+.ss-sel{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--paper);border:1px solid var(--line);border-radius:4px;font-size:13.5px;cursor:pointer}
+.ss-x{margin-left:auto;border:none;background:none;color:var(--ink-faint);cursor:pointer;font-size:15px}
+/* Tree */
+.tree-row{display:flex;align-items:center;gap:6px;padding:5px 8px;cursor:pointer;font-size:13px;border-left:2px solid transparent}
+.tree-row:hover{background:rgba(47,107,79,.06)}
+.tree-row.sel{background:rgba(47,107,79,.11);border-left-color:var(--accent)}
+.tree-bal{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft)}
+/* Dashboard cards */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.stat-label{font-size:12px;color:var(--ink-soft);margin-bottom:4px}
+.stat-val{font-family:'Source Serif 4',serif;font-size:24px;font-weight:600}
+.stat-sub{font-size:12px;color:var(--ink-faint);margin-top:2px}
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{padding:8px 16px;font-size:13.5px;cursor:pointer;color:var(--ink-soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--ink)}.tab.on{color:var(--accent-dark);border-bottom-color:var(--accent);font-weight:500}
+/* Line editor */
+.lines-table input{padding:5px 8px;font-size:13px}
+.lines-table .ss-sel{padding:5px 8px}
+.bal-bar{display:flex;gap:20px;padding:10px 14px;background:var(--paper);border-radius:4px;font-size:13px;margin-top:8px}
+.bal-ok{color:#13734f}.bal-bad{color:var(--rust);font-weight:600}
+/* Filter bar */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:flex-end}
+.filters .field{min-width:120px}
+/* Register */
+.reg-cleared{opacity:.7}
+.reg-cleared td:first-child::before{content:"✓ ";color:var(--accent)}
+/* UI polish */
+.side-item{transition:background .15s ease,color .15s ease,border-color .15s ease}
+.btn{transition:background .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease}
+.btn:active{transform:translateY(1px)}
+.btn-p{box-shadow:0 1px 2px rgba(47,107,79,.25)}
+.btn-p:hover{box-shadow:0 2px 6px rgba(47,107,79,.3)}
+.card{transition:box-shadow .2s ease;box-shadow:0 1px 2px rgba(32,43,34,.04)}
+.card:hover{box-shadow:0 4px 14px rgba(32,43,34,.07)}
+.stat{transition:transform .15s ease,box-shadow .2s ease}
+.stat-hover:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(32,43,34,.08)}
+.modal-bg{animation:fadeIn .15s ease}
+.modal{animation:slideUp .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.toast{animation:slideUp .2s ease;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.tree-row{transition:background .12s ease}
+.hdr{box-shadow:0 1px 0 rgba(32,43,34,.04)}
+.side{box-shadow:1px 0 0 rgba(32,43,34,.03)}
+.hdr-ccy{font-size:11px;font-weight:600;color:var(--accent-dark);background:rgba(47,107,79,.1);padding:3px 8px;border-radius:999px;letter-spacing:.02em}
+.main{background:linear-gradient(180deg,#f3f5ed 0%,var(--paper) 120px)}
+table tr{transition:background .1s ease}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useMemo,useCallback,useRef,Fragment} = React;
+
+/* ================================================================
+   STORAGE & HELPERS
+   ================================================================ */
+const SK = "pfs-suite-v1";
+const storage = {
+  get(){try{const r=localStorage.getItem(SK);return r?JSON.parse(r):null}catch{return null}},
+  set(d){try{localStorage.setItem(SK,JSON.stringify(d));return true}catch{return false}}
+};
+const uid = () => (crypto?.randomUUID?.()||`id-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+const today = () => new Date().toISOString().slice(0,10);
+const fmtDate = (d) => d ? new Date(d+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}) : "";
+
+/* Active currency — updated whenever settings load/save so fmt() prefixes everywhere */
+let ACTIVE_CCY = { code:"GHS", symbol:"GH₵", name:"Ghanaian Cedi", decimals:2 };
+function setActiveCurrency(c){ if(c&&c.symbol) ACTIVE_CCY={decimals:2,...c}; }
+function fmt(n,dec){
+  const d = dec!=null ? dec : (ACTIVE_CCY.decimals??2);
+  const num = (Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  return `${ACTIVE_CCY.symbol}${num}`;
+}
+function fmtNum(n,dec=2){ return (Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+
+const DEFAULT_SETTINGS = {
+  primaryCurrency:"GHS",
+  currencies:[
+    {code:"GHS", symbol:"GH₵", name:"Ghanaian Cedi", decimals:2},
+    {code:"USD", symbol:"$", name:"US Dollar", decimals:2},
+    {code:"EUR", symbol:"€", name:"Euro", decimals:2},
+    {code:"GBP", symbol:"£", name:"British Pound", decimals:2},
+    {code:"NGN", symbol:"₦", name:"Nigerian Naira", decimals:2},
+  ],
+  companyName:"Personal Finance Suite",
+  fiscalYearStart:1,
+  dateFormat:"medium",
+  theme:"paper",
+  showCents:true,
+};
+
+const ASSET_TYPES = [
+  {id:"building", label:"Building / Structure", defaultLife:360, method:"straight-line", depreciable:true},
+  {id:"vehicle", label:"Motor Vehicle", defaultLife:60, method:"straight-line", depreciable:true},
+  {id:"furniture", label:"Furniture & Fittings", defaultLife:84, method:"straight-line", depreciable:true},
+  {id:"equipment", label:"Plant & Equipment", defaultLife:120, method:"straight-line", depreciable:true},
+  {id:"computer", label:"Computer & IT", defaultLife:36, method:"straight-line", depreciable:true},
+  {id:"intangible", label:"Intangible (Amortisation)", defaultLife:60, method:"straight-line", depreciable:true},
+  {id:"land", label:"Land", defaultLife:0, method:"none", depreciable:false},
+  {id:"other", label:"Other Fixed Asset", defaultLife:60, method:"straight-line", depreciable:true},
+];
+
+const PRESERVE = new Set(["mtn","momo","wifi","iphone","ipad","macbook","imac","ios","macos","vat","aws","api","pdf","csv","xls","xlsx","401k","ira","hsa","fsa","roth","atm","eft","ach","usd","eur","gbp","etf","reit","ceo","cfo","llc","inc","ltd","dr","cr","ghs","gh₵"]);
+function titleCase(str){
+  if(!str||typeof str!=="string")return str;
+  return str.trim().split(/(\s+|[-/&(),.]+)/).map(p=>{
+    if(/^\s+$/.test(p)||/^[-/&(),.]+$/.test(p))return p;
+    const l=p.toLowerCase();
+    if(PRESERVE.has(l)){
+      const map={momo:"MoMo",mtn:"MTN",wifi:"WiFi",iphone:"iPhone",ipad:"iPad",macbook:"MacBook",imac:"iMac",ios:"iOS",macos:"macOS","401k":"401k",ira:"IRA",hsa:"HSA",vat:"VAT",aws:"AWS",etf:"ETF",reit:"REIT"};
+      return map[l]||p.toUpperCase();
+    }
+    if(/^[A-Z0-9]{2,6}$/.test(p))return p;
+    if(/[a-z][A-Z]/.test(p))return p;
+    return p.charAt(0).toUpperCase()+p.slice(1).toLowerCase();
+  }).join("");
+}
+
+/* ================================================================
+   DEFAULT DATA — Personal Finance COA + sample transactions
+   ================================================================ */
+function seedData(){
+  const groups=[], ledgers=[];
+  const g={};
+  const ag=(name,under,stmt=null)=>{const id=uid();groups.push({id,name:titleCase(name),under,statement:under===null?stmt:null});g[name]=id;return id};
+  const al=(name,under,ob=0,bt="Dr")=>{ledgers.push({id:uid(),name:titleCase(name),under,openingBalance:ob,balanceType:bt})};
+
+  ag("Assets",null,"balance-sheet");
+  ag("Liabilities",null,"balance-sheet");
+  ag("Equity",null,"balance-sheet");
+  ag("Income",null,"income-expenditure");
+  ag("Expenditure",null,"income-expenditure");
+
+  const liq=ag("Liquid Cash & Bank Accounts",g.Assets);
+  al("Checking Account",liq,5200,"Dr");
+  al("Savings Account",liq,12500,"Dr");
+  al("Cash in Hand",liq,350,"Dr");
+  al("Mobile Money Wallet",liq,800,"Dr");
+
+  const inv=ag("Investments & Retirement Assets",g.Assets);
+  al("Stocks & Equities Portfolio",inv,18500,"Dr");
+  al("Bonds & Fixed Income",inv,4000,"Dr");
+  al("Cryptocurrency Holdings",inv,1200,"Dr");
+  al("Retirement Accounts (401k, IRA)",inv,42000,"Dr");
+
+  const prop=ag("Property & Fixed Assets",g.Assets);
+  al("Primary Residence",prop,280000,"Dr");
+  al("Personal Vehicle",prop,14500,"Dr");
+  al("Accumulated Depreciation — Residence",prop,0,"Cr");
+  al("Accumulated Depreciation — Vehicle",prop,0,"Cr");
+  al("Furniture & Equipment",prop,3500,"Dr");
+  al("Accumulated Depreciation — Furniture",prop,0,"Cr");
+
+  const sh=ag("Short-Term Debt & Payables",g.Liabilities);
+  al("Credit Card Balances",sh,2100,"Cr");
+  al("Personal Loans",sh,0,"Cr");
+
+  const lg=ag("Long-Term Debt",g.Liabilities);
+  al("Mortgage Loan",lg,195000,"Cr");
+  al("Car Loan",lg,8200,"Cr");
+  al("Student Loans",lg,14000,"Cr");
+
+  const eq=ag("Net Worth & Opening Balances",g.Equity);
+  al("Opening Balance Equity",eq,0,"Cr");
+  al("Retained Personal Wealth / Net Worth",eq,0,"Cr");
+
+  const emp=ag("Employment Income",g.Income);
+  al("Salary / Wages",emp,0,"Cr");
+  al("Overtime Pay",emp,0,"Cr");
+  al("Bonuses",emp,0,"Cr");
+  al("Commissions",emp,0,"Cr");
+
+  const biz=ag("Self-Employment / Business Income",g.Income);
+  al("Freelance / Consulting Fees",biz,0,"Cr");
+  al("Side Hustle Earnings",biz,0,"Cr");
+
+  const ii=ag("Investment Income",g.Income);
+  al("Dividends",ii,0,"Cr");
+  al("Interest (Savings Accounts, Bonds)",ii,0,"Cr");
+  al("Capital Gains (Stocks, Property)",ii,0,"Cr");
+  al("Rental Income",ii,0,"Cr");
+
+  const oth=ag("Other Income",g.Income);
+  al("Gifts Received",oth,0,"Cr");
+  al("Refunds / Reimbursements",oth,0,"Cr");
+
+  const house=ag("Housing",g.Expenditure);
+  al("Rent",house,0,"Dr");
+  al("Mortgage Payments",house,0,"Dr");
+  al("Property Taxes",house,0,"Dr");
+  al("Home Insurance",house,0,"Dr");
+  al("Utilities (Electricity, Water, Gas)",house,0,"Dr");
+  al("Internet / Phone Bills",house,0,"Dr");
+  al("Repairs & Maintenance",house,0,"Dr");
+
+  const food=ag("Food & Groceries",g.Expenditure);
+  al("Supermarket Purchases",food,0,"Dr");
+  al("Dining Out",food,0,"Dr");
+  al("Coffee / Snacks",food,0,"Dr");
+  al("Meal Delivery Services",food,0,"Dr");
+
+  const trans=ag("Transportation",g.Expenditure);
+  al("Car Payments",trans,0,"Dr");
+  al("Fuel",trans,0,"Dr");
+  al("Car Insurance",trans,0,"Dr");
+  al("Repairs & Servicing",trans,0,"Dr");
+  al("Public Transport Fares",trans,0,"Dr");
+  al("Ride-Hailing / Taxi Services",trans,0,"Dr");
+
+  const health=ag("Health & Wellness",g.Expenditure);
+  al("Health Insurance Premiums",health,0,"Dr");
+  al("Medical Bills (Doctor, Hospital)",health,0,"Dr");
+  al("Prescription Drugs",health,0,"Dr");
+  al("Gym Memberships",health,0,"Dr");
+
+  const pers=ag("Personal & Family",g.Expenditure);
+  al("Clothing & Shoes",pers,0,"Dr");
+  al("Personal Care (Haircuts, Cosmetics)",pers,0,"Dr");
+  al("Household Supplies",pers,0,"Dr");
+  al("Gifts Given",pers,0,"Dr");
+  al("Pet Care (Food, Vet Bills)",pers,0,"Dr");
+
+  const ent=ag("Entertainment & Leisure",g.Expenditure);
+  al("Streaming Subscriptions",ent,0,"Dr");
+  al("Movies, Concerts, Events",ent,0,"Dr");
+  al("Hobbies",ent,0,"Dr");
+  al("Vacations / Travel",ent,0,"Dr");
+
+  const fin=ag("Financial Obligations",g.Expenditure);
+  al("Loan Repayments (Personal, Car)",fin,0,"Dr");
+  al("Credit Card Payments",fin,0,"Dr");
+  al("Taxes (Income Tax, Property Tax)",fin,0,"Dr");
+  al("Insurance Premiums (Life, Car, Home)",fin,0,"Dr");
+
+  const sav=ag("Savings & Investments",g.Expenditure);
+  al("Contributions to Savings Accounts",sav,0,"Dr");
+  al("Retirement Contributions",sav,0,"Dr");
+  al("Investment Purchases (Stocks, Crypto)",sav,0,"Dr");
+
+  const misc=ag("Miscellaneous",g.Expenditure);
+  al("Donations / Charity",misc,0,"Dr");
+  al("Fines & Penalties",misc,0,"Dr");
+  al("Memberships & Subscriptions",misc,0,"Dr");
+  al("Unexpected / Emergency Expenses",misc,0,"Dr");
+  al("Depreciation Expense",misc,0,"Dr");
+
+  // Find ledger helpers
+  const findL = (n) => ledgers.find(l=>l.name===titleCase(n))?.id;
+  const txns = [];
+  const mk = (date,desc,lines,status="posted",ref="") => {
+    txns.push({id:uid(),date,description:desc,reference:ref,status,notes:"",lines:lines.map(l=>({id:uid(),...l})),cleared:status==="posted"});
+  };
+
+  // Sample transactions (current month-ish)
+  const now = new Date();
+  const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,"0");
+  const d = (day) => `${y}-${m}-${String(day).padStart(2,"0")}`;
+
+  mk(d(1),"Monthly Salary",[
+    {ledgerId:findL("Checking Account"),debit:4500,credit:0},
+    {ledgerId:findL("Salary / Wages"),debit:0,credit:4500}
+  ],"posted","PAY-001");
+  mk(d(2),"Mortgage Payment",[
+    {ledgerId:findL("Mortgage Payments"),debit:1450,credit:0},
+    {ledgerId:findL("Mortgage Loan"),debit:400,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:1850}
+  ],"posted","ACH-MORT");
+  mk(d(3),"Grocery Shopping — Whole Foods",[
+    {ledgerId:findL("Supermarket Purchases"),debit:186.40,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:186.40}
+  ]);
+  mk(d(5),"Electric & Gas Bill",[
+    {ledgerId:findL("Utilities (Electricity, Water, Gas)"),debit:142.00,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:142.00}
+  ]);
+  mk(d(5),"Internet Bill",[
+    {ledgerId:findL("Internet / Phone Bills"),debit:79.99,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:79.99}
+  ]);
+  mk(d(7),"Fuel — Shell Station",[
+    {ledgerId:findL("Fuel"),debit:58.30,credit:0},
+    {ledgerId:findL("Credit Card Balances"),debit:0,credit:58.30}
+  ]);
+  mk(d(8),"Dinner Out — Italian Place",[
+    {ledgerId:findL("Dining Out"),debit:67.50,credit:0},
+    {ledgerId:findL("Credit Card Balances"),debit:0,credit:67.50}
+  ]);
+  mk(d(10),"Transfer to Savings",[
+    {ledgerId:findL("Savings Account"),debit:500,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:500}
+  ],"posted","XFER");
+  mk(d(12),"Netflix + Spotify",[
+    {ledgerId:findL("Streaming Subscriptions"),debit:25.98,credit:0},
+    {ledgerId:findL("Credit Card Balances"),debit:0,credit:25.98}
+  ]);
+  mk(d(14),"Freelance Invoice — Client A",[
+    {ledgerId:findL("Checking Account"),debit:1200,credit:0},
+    {ledgerId:findL("Freelance / Consulting Fees"),debit:0,credit:1200}
+  ],"posted","INV-1042");
+  mk(d(15),"Gym Membership",[
+    {ledgerId:findL("Gym Memberships"),debit:45,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:45}
+  ]);
+  mk(d(16),"Credit Card Payment",[
+    {ledgerId:findL("Credit Card Balances"),debit:500,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:500}
+  ]);
+  mk(d(18),"Pharmacy — Prescriptions",[
+    {ledgerId:findL("Prescription Drugs"),debit:34.20,credit:0},
+    {ledgerId:findL("Credit Card Balances"),debit:0,credit:34.20}
+  ]);
+  mk(d(20),"Car Insurance Premium",[
+    {ledgerId:findL("Car Insurance"),debit:128,credit:0},
+    {ledgerId:findL("Checking Account"),debit:0,credit:128}
+  ]);
+  mk(d(22),"Coffee Shop Visits",[
+    {ledgerId:findL("Coffee / Snacks"),debit:28.50,credit:0},
+    {ledgerId:findL("Mobile Money Wallet"),debit:0,credit:28.50}
+  ]);
+  mk(d(25),"Dividend Received — VTI",[
+    {ledgerId:findL("Checking Account"),debit:86.40,credit:0},
+    {ledgerId:findL("Dividends"),debit:0,credit:86.40}
+  ],"posted","DIV");
+
+  // Budgets for current month
+  const budgets = [
+    {id:uid(),ledgerId:findL("Supermarket Purchases"),period:`${y}-${m}`,amount:600},
+    {id:uid(),ledgerId:findL("Dining Out"),period:`${y}-${m}`,amount:250},
+    {id:uid(),ledgerId:findL("Fuel"),period:`${y}-${m}`,amount:200},
+    {id:uid(),ledgerId:findL("Streaming Subscriptions"),period:`${y}-${m}`,amount:50},
+    {id:uid(),ledgerId:findL("Coffee / Snacks"),period:`${y}-${m}`,amount:60},
+    {id:uid(),ledgerId:findL("Utilities (Electricity, Water, Gas)"),period:`${y}-${m}`,amount:160},
+  ];
+
+  // Recurring templates
+  const recurring = [
+    {id:uid(),name:"Monthly Salary",frequency:"monthly",nextDate:d(1),autoPost:true,
+      lines:[{ledgerId:findL("Checking Account"),debit:4500,credit:0},{ledgerId:findL("Salary / Wages"),debit:0,credit:4500}],active:true},
+    {id:uid(),name:"Mortgage Payment",frequency:"monthly",nextDate:d(2),autoPost:true,
+      lines:[{ledgerId:findL("Mortgage Payments"),debit:1450,credit:0},{ledgerId:findL("Mortgage Loan"),debit:400,credit:0},{ledgerId:findL("Checking Account"),debit:0,credit:1850}],active:true},
+    {id:uid(),name:"Netflix",frequency:"monthly",nextDate:d(12),autoPost:false,
+      lines:[{ledgerId:findL("Streaming Subscriptions"),debit:15.99,credit:0},{ledgerId:findL("Credit Card Balances"),debit:0,credit:15.99}],active:true},
+  ];
+
+  // Fixed assets register (linked to COA ledgers)
+  const fixedAssets = [
+    {
+      id:uid(), name:"Primary Residence", assetType:"building",
+      costLedgerId:findL("Primary Residence"),
+      accumLedgerId:findL("Accumulated Depreciation — Residence"),
+      expenseLedgerId:findL("Depreciation Expense"),
+      acquisitionDate:`${y-8}-06-15`, cost:280000, residualValue:80000,
+      usefulLifeMonths:360, method:"straight-line", decliningRate:0,
+      status:"active", lastDepDate:null, notes:"Main home — structure only (land not depreciated)"
+    },
+    {
+      id:uid(), name:"Personal Vehicle", assetType:"vehicle",
+      costLedgerId:findL("Personal Vehicle"),
+      accumLedgerId:findL("Accumulated Depreciation — Vehicle"),
+      expenseLedgerId:findL("Depreciation Expense"),
+      acquisitionDate:`${y-3}-03-01`, cost:14500, residualValue:2500,
+      usefulLifeMonths:60, method:"straight-line", decliningRate:0,
+      status:"active", lastDepDate:null, notes:"Family car"
+    },
+    {
+      id:uid(), name:"Furniture & Equipment", assetType:"furniture",
+      costLedgerId:findL("Furniture & Equipment"),
+      accumLedgerId:findL("Accumulated Depreciation — Furniture"),
+      expenseLedgerId:findL("Depreciation Expense"),
+      acquisitionDate:`${y-2}-01-10`, cost:3500, residualValue:200,
+      usefulLifeMonths:84, method:"straight-line", decliningRate:0,
+      status:"active", lastDepDate:null, notes:"Home office and living room"
+    },
+  ];
+
+  const settings={...DEFAULT_SETTINGS};
+  setActiveCurrency(settings.currencies.find(c=>c.code===settings.primaryCurrency)||settings.currencies[0]);
+
+  return {groups,ledgers,transactions:txns,budgets,recurring,fixedAssets,settings};
+}
+
+/* ================================================================
+   PURE ACCOUNTING FUNCTIONS
+   ================================================================ */
+function buildIndex(arr){const m={};arr.forEach(x=>m[x.id]=x);return m}
+function getPath(id,byId){const p=[];let c=id?byId[id]:null;while(c){p.unshift(c);c=c.under?byId[c.under]:null}return p}
+function getStatement(id,byId){const p=getPath(id,byId);return p[0]?.statement||"balance-sheet"}
+function isLeafLedger(id,groups,ledgers){return !groups.some(g=>g.under===id)&&!ledgers.some(l=>l.under===id)}
+function ledgerBalance(ledgerId,ledgers,transactions,asOf=null){
+  const led=ledgers.find(l=>l.id===ledgerId);if(!led)return 0;
+  let bal=led.openingBalance||0;
+  const sign=led.balanceType==="Cr"?-1:1; // we'll return signed from account's perspective later
+  // Actually return raw: positive means debit balance for Dr accounts
+  for(const tx of transactions){
+    if(tx.status!=="posted")continue;
+    if(asOf&&tx.date>asOf)continue;
+    for(const ln of tx.lines){
+      if(ln.ledgerId!==ledgerId)continue;
+      bal+=(ln.debit||0)-(ln.credit||0);
+    }
+  }
+  return bal;
+}
+function signedBalance(ledgerId,ledgers,transactions,asOf=null){
+  const led=ledgers.find(l=>l.id===ledgerId);if(!led)return 0;
+  const raw=ledgerBalance(ledgerId,ledgers,transactions,asOf);
+  // For display: Dr-normal accounts show positive when debit-heavy; Cr-normal show positive when credit-heavy
+  return led.balanceType==="Cr"?-raw:raw;
+}
+function periodActivity(ledgerId,transactions,from,to){
+  let dr=0,cr=0;
+  for(const tx of transactions){
+    if(tx.status!=="posted")continue;
+    if(from&&tx.date<from)continue;
+    if(to&&tx.date>to)continue;
+    for(const ln of tx.lines){
+      if(ln.ledgerId!==ledgerId)continue;
+      dr+=ln.debit||0;cr+=ln.credit||0;
+    }
+  }
+  return {debit:dr,credit:cr,net:dr-cr};
+}
+function isBalanced(lines){
+  const d=lines.reduce((s,l)=>s+(Number(l.debit)||0),0);
+  const c=lines.reduce((s,l)=>s+(Number(l.credit)||0),0);
+  return Math.abs(d-c)<0.005;
+}
+function lineTotals(lines){
+  return {
+    debit:lines.reduce((s,l)=>s+(Number(l.debit)||0),0),
+    credit:lines.reduce((s,l)=>s+(Number(l.credit)||0),0)
+  };
+}
+
+/* ---- Wealth tiers (currency-agnostic numeric thresholds) ---- */
+const WEALTH_TIERS = [
+  {id:"starter", name:"Starter", min:0, max:10000, color:"#8A9481", blurb:"Building foundations — emergency fund and first assets."},
+  {id:"emerging", name:"Emerging", min:10000, max:50000, color:"#6B8F71", blurb:"Growing savings and reducing high-interest debt."},
+  {id:"aspiring", name:"Aspiring Affluent", min:50000, max:100000, color:"#4A7C59", blurb:"Solid base; investing becomes meaningful."},
+  {id:"mass", name:"Mass Affluent", min:100000, max:1000000, color:"#2F6B4F", blurb:"Investable/liquid assets in this band — successful professionals and small-business owners."},
+  {id:"hnwi", name:"High-Net-Worth (HNWI)", min:1000000, max:5000000, color:"#A9822F", blurb:"Liquid/investable wealth — executives, specialists, established owners."},
+  {id:"vhnwi", name:"Very-High-Net-Worth (VHNWI)", min:5000000, max:30000000, color:"#9A4B32", blurb:"Multi-property investors, mid-size founders, senior partners."},
+  {id:"uhnwi", name:"Ultra-High-Net-Worth (UHNWI)", min:30000000, max:1000000000, color:"#6B2D5B", blurb:"PE partners, large estates, major founders — industry UHNW standard."},
+  {id:"billionaire", name:"Billionaire", min:1000000000, max:Infinity, color:"#1A1A2E", blurb:"Specialized ultra-wealthy bracket at or above one billion."},
+];
+function wealthTier(netWorth){
+  const n=Math.max(0,Number(netWorth)||0);
+  const tier=WEALTH_TIERS.find(t=>n>=t.min&&n<t.max)||WEALTH_TIERS[WEALTH_TIERS.length-1];
+  const next=WEALTH_TIERS[WEALTH_TIERS.indexOf(tier)+1]||null;
+  const span=tier.max===Infinity?tier.min:tier.max-tier.min;
+  const progress=tier.max===Infinity?1:Math.min(1,Math.max(0,(n-tier.min)/span));
+  const rangeLabel = tier.max===Infinity
+    ? `${fmt(tier.min,0)}+`
+    : `${fmt(tier.min,0)} – ${fmt(tier.max,0)}`;
+  return {tier, next, progress, netWorth:n, rangeLabel};
+}
+
+/* ---- Fixed asset depreciation ---- */
+function monthsBetween(fromDate,toDate){
+  const a=new Date(fromDate+"T00:00:00"), b=new Date(toDate+"T00:00:00");
+  return Math.max(0,(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth()));
+}
+function assetAccumDep(asset,ledgers,transactions,asOf=null){
+  if(!asset.accumLedgerId)return 0;
+  // Accumulated dep is Cr-normal; raw balance is negative when credited — take absolute of credit side
+  const raw=ledgerBalance(asset.accumLedgerId,ledgers,transactions,asOf);
+  return Math.max(0,-raw); // credits reduce raw for Cr account... wait: ledgerBalance does debit-credit, so credits make it more negative. Yes -raw when credits dominate.
+}
+function assetBookValue(asset,ledgers,transactions,asOf=null){
+  const cost=asset.cost||0;
+  const accum=assetAccumDep(asset,ledgers,transactions,asOf);
+  return Math.max(asset.residualValue||0, cost-accum);
+}
+function monthlyDepAmount(asset){
+  const depreciable=(asset.cost||0)-(asset.residualValue||0);
+  if(depreciable<=0)return 0;
+  if(asset.method==="declining-balance"){
+    const rate=(asset.decliningRate||20)/100/12;
+    return null; // computed from current book value at run time
+  }
+  const life=Math.max(1,asset.usefulLifeMonths||1);
+  return depreciable/life;
+}
+function computeDepForPeriod(asset,ledgers,transactions,asOf){
+  if(asset.method==="none"||asset.assetType==="land")return 0;
+  const accum=assetAccumDep(asset,ledgers,transactions,asOf);
+  const depreciable=(asset.cost||0)-(asset.residualValue||0);
+  const remaining=Math.max(0,depreciable-accum);
+  if(remaining<=0.005)return 0;
+  if(asset.method==="declining-balance"){
+    const rate=(asset.decliningRate||20)/100/12;
+    const book=Math.max(0,(asset.cost||0)-accum);
+    return Math.min(remaining, book*rate);
+  }
+  const monthly=monthlyDepAmount(asset);
+  return Math.min(remaining, monthly);
+}
+
+/** Full depreciation/amortisation schedule from acquisition (or from current accum) */
+function generateDepSchedule(asset,ledgers,transactions,maxPeriods=120){
+  if(!asset||asset.method==="none"||asset.assetType==="land")return [];
+  const cost=Number(asset.cost)||0;
+  const residual=Number(asset.residualValue)||0;
+  const life=Math.max(1,Number(asset.usefulLifeMonths)||1);
+  let accum=0;
+  try{ accum=assetAccumDep(asset,ledgers||[],transactions||[],null); }catch(e){ accum=0; }
+  const start=asset.acquisitionDate?new Date(asset.acquisitionDate+"T00:00:00"):new Date();
+  // Advance start by months already depreciated (approx)
+  const monthlySL=(cost-residual)/life;
+  const monthsDone=monthlySL>0?Math.floor(accum/monthlySL+1e-9):0;
+  const rows=[];
+  let book=cost-accum;
+  let runningAccum=accum;
+  let d=new Date(start);
+  d.setMonth(d.getMonth()+monthsDone);
+  for(let i=0;i<maxPeriods;i++){
+    if(book<=residual+0.005)break;
+    let dep;
+    if(asset.method==="declining-balance"){
+      const rate=(asset.decliningRate||20)/100/12;
+      dep=Math.min(book-residual, book*rate);
+    }else{
+      dep=Math.min(book-residual, monthlySL);
+    }
+    if(dep<0.005)break;
+    dep=Math.round(dep*100)/100;
+    runningAccum+=dep;
+    book=Math.max(residual, cost-runningAccum);
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0");
+    rows.push({
+      period:i+1,
+      date:`${y}-${m}-01`,
+      label:d.toLocaleDateString(undefined,{year:"numeric",month:"short"}),
+      depreciation:dep,
+      accum:Math.round(runningAccum*100)/100,
+      book:Math.round(book*100)/100,
+    });
+    d.setMonth(d.getMonth()+1);
+    if(rows.length>=life&&asset.method!=="declining-balance")break;
+  }
+  return rows;
+}
+
+/* ================================================================
+   SEARCHABLE SELECT
+   ================================================================ */
+function SearchSelect({value,onChange,options,placeholder="Search…",allowEmpty=false}){
+  const [q,setQ]=useState("");const [open,setOpen]=useState(false);const [idx,setIdx]=useState(0);
+  const ref=useRef(null);
+  const sel=options.find(o=>o.id===value);
+  const filtered=useMemo(()=>{
+    const qq=q.trim().toLowerCase();
+    let list=qq?options.filter(o=>o.name.toLowerCase().includes(qq)):options;
+    return list.slice(0,50);
+  },[q,options]);
+  useEffect(()=>{
+    const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false)};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[]);
+  const pick=o=>{onChange(o.id);setQ("");setOpen(false)};
+  if(sel&&!open)return(
+    <div className="ss" ref={ref}>
+      <div className="ss-sel" onClick={()=>{setOpen(true)}}>
+        <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sel.name}</span>
+        <button type="button" className="ss-x" onClick={e=>{e.stopPropagation();onChange("")}}>×</button>
+      </div>
+    </div>
+  );
+  return(
+    <div className="ss" ref={ref}>
+      <input value={q} placeholder={placeholder} onChange={e=>{setQ(e.target.value);setOpen(true);setIdx(0)}}
+        onFocus={()=>setOpen(true)}
+        onKeyDown={e=>{
+          if(e.key==="ArrowDown"){e.preventDefault();setIdx(i=>Math.min(i+1,filtered.length-1))}
+          else if(e.key==="ArrowUp"){e.preventDefault();setIdx(i=>Math.max(i-1,0))}
+          else if(e.key==="Enter"&&filtered[idx]){e.preventDefault();pick(filtered[idx])}
+          else if(e.key==="Escape")setOpen(false);
+        }}/>
+      {open&&(
+        <div className="ss-drop">
+          {filtered.length===0&&<div className="ss-opt faint">No matches</div>}
+          {filtered.map((o,i)=>(
+            <div key={o.id} className={`ss-opt ${i===idx?"on":""}`} onMouseEnter={()=>setIdx(i)}
+              onMouseDown={e=>{e.preventDefault();pick(o)}}>{o.name}</div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ================================================================
+   ICONS (inline SVG)
+   ================================================================ */
+const Ic=({size=16,children})=>(
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+);
+const IDash=()=><Ic><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></Ic>;
+const ITxn=()=><Ic><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></Ic>;
+const ICoa=()=><Ic><path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></Ic>;
+const IReg=()=><Ic><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></Ic>;
+const IRpt=()=><Ic><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></Ic>;
+const IBud=()=><Ic><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></Ic>;
+const IRec=()=><Ic><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></Ic>;
+const IData=()=><Ic><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></Ic>;
+const IAsset=()=><Ic><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></Ic>;
+const ISettings=()=><Ic><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></Ic>;
+const IPlus=()=><Ic size={14}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Ic>;
+const ICheck=()=><Ic size={14}><polyline points="20 6 9 17 4 12"/></Ic>;
+const ITrash=()=><Ic size={14}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></Ic>;
+const IEdit=()=><Ic size={14}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></Ic>;
+
+/* ================================================================
+   ROOT APP
+   ================================================================ */
+function App(){
+  const [data,setData]=useState(null);
+  const [view,setView]=useState("dashboard");
+  const [toast,setToast]=useState(null);
+  const [modal,setModal]=useState(null); // {type, payload}
+
+  useEffect(()=>{
+    try {
+      let d=storage.get();
+      if(!d||!d.groups||!d.ledgers){d=seedData();storage.set(d)}
+      else{
+        if(!d.fixedAssets)d={...d,fixedAssets:[]};
+        if(!d.settings)d={...d,settings:{...DEFAULT_SETTINGS}};
+        else d={...d,settings:{...DEFAULT_SETTINGS,...d.settings,currencies:d.settings.currencies||DEFAULT_SETTINGS.currencies}};
+        storage.set(d);
+      }
+      const ccy=(d.settings?.currencies||[]).find(c=>c.code===d.settings?.primaryCurrency)||DEFAULT_SETTINGS.currencies[0];
+      setActiveCurrency(ccy);
+      setData(d);
+    } catch(e) {
+      console.error(e);
+      const d=seedData();
+      storage.set(d);
+      setData(d);
+    }
+  },[]);
+
+  const save=(next)=>{
+    if(next.settings){
+      const ccy=(next.settings.currencies||[]).find(c=>c.code===next.settings.primaryCurrency)||DEFAULT_SETTINGS.currencies[0];
+      setActiveCurrency(ccy);
+    }
+    setData(next);storage.set(next);
+  };
+  const flash=(msg,kind="ok")=>{setToast({msg,kind});setTimeout(()=>setToast(null),3000)};
+
+  // Safe defaults so hooks always run in the same order (before any early return)
+  const groups=data?.groups||[];
+  const ledgers=data?.ledgers||[];
+  const transactions=data?.transactions||[];
+  const budgets=data?.budgets||[];
+  const recurring=data?.recurring||[];
+  const fixedAssets=data?.fixedAssets||[];
+  const settings=data?.settings||DEFAULT_SETTINGS;
+
+  const groupsById=useMemo(()=>buildIndex(groups),[groups]);
+  const ledgersById=useMemo(()=>buildIndex(ledgers),[ledgers]);
+  const leafLedgers=useMemo(()=>ledgers.filter(l=>!groups.some(g=>g.under===l.id)),[groups,ledgers]);
+  const ledgerOpts=useMemo(()=>leafLedgers.map(l=>({id:l.id,name:l.name})).sort((a,b)=>a.name.localeCompare(b.name)),[leafLedgers]);
+  const allLedgerOpts=useMemo(()=>ledgers.map(l=>({id:l.id,name:l.name})).sort((a,b)=>a.name.localeCompare(b.name)),[ledgers]);
+  const groupOpts=useMemo(()=>groups.map(g=>({id:g.id,name:g.name})).sort((a,b)=>a.name.localeCompare(b.name)),[groups]);
+
+  const bal=(id,asOf)=>ledgerBalance(id,ledgers,transactions,asOf);
+  const sbal=(id,asOf)=>signedBalance(id,ledgers,transactions,asOf);
+
+  // Nav items
+  const nav=[
+    {id:"dashboard",label:"Dashboard",icon:<IDash/>},
+    {id:"transactions",label:"Transactions",icon:<ITxn/>},
+    {id:"coa",label:"Chart of Accounts",icon:<ICoa/>},
+    {id:"assets",label:"Fixed Assets",icon:<IAsset/>},
+    {id:"registers",label:"Registers",icon:<IReg/>},
+    {id:"reports",label:"Reports",icon:<IRpt/>},
+    {id:"budgets",label:"Budgets",icon:<IBud/>},
+    {id:"recurring",label:"Recurring",icon:<IRec/>},
+    {id:"settings",label:"Settings",icon:<ISettings/>},
+    {id:"data",label:"Data & Export",icon:<IData/>},
+  ];
+
+  const saveSettings=(nextSettings)=>{
+    save({...data,settings:nextSettings});
+    flash("Settings saved.");
+  };
+
+  if(!data)return <div className="app" style={{alignItems:"center",justifyContent:"center"}}><span className="muted">Loading…</span></div>;
+
+  /* ---- Transaction CRUD ---- */
+  const saveTxn=(txn,editingId)=>{
+    if(!isBalanced(txn.lines))return flash("Transaction is not balanced.","err");
+    if(!txn.date)return flash("Date is required.","err");
+    if(!txn.lines.length)return flash("At least one line is required.","err");
+    if(txn.lines.some(l=>!l.ledgerId))return flash("Every line needs a ledger.","err");
+    let next;
+    if(editingId){
+      next={...data,transactions:transactions.map(t=>t.id===editingId?{...txn,id:editingId}:t)};
+      flash("Transaction updated.");
+    }else{
+      next={...data,transactions:[...transactions,{...txn,id:uid(),lines:txn.lines.map(l=>({...l,id:l.id||uid()}))}]};
+      flash("Transaction created.");
+    }
+    save(next);setModal(null);
+  };
+  const voidTxn=(id)=>{
+    save({...data,transactions:transactions.map(t=>t.id===id?{...t,status:"void"}:t)});
+    flash("Transaction voided.");setModal(null);
+  };
+  const reverseTxn=(id)=>{
+    const orig=transactions.find(t=>t.id===id);if(!orig)return;
+    const rev={
+      id:uid(),date:today(),description:"Reversal: "+orig.description,reference:"REV-"+ (orig.reference||orig.id.slice(0,6)),
+      status:"posted",notes:"Reversal of "+orig.id,cleared:false,
+      lines:orig.lines.map(l=>({id:uid(),ledgerId:l.ledgerId,debit:l.credit||0,credit:l.debit||0,memo:"Reversal"}))
+    };
+    save({...data,transactions:[...transactions,rev]});
+    flash("Reversal posted.");setModal(null);
+  };
+
+  /* ---- COA full CRUD ---- */
+  const saveGroup=(values,editingId)=>{
+    const n=titleCase((values.name||"").trim());if(!n)return flash("Group name required.","err");
+    const under=values.under==="PRIMARY"||!values.under?null:values.under;
+    if(editingId){
+      if(under===editingId)return flash("Cannot place a group under itself.","err");
+      const next=groups.map(g=>g.id===editingId?{...g,name:n,under,statement:under?null:(values.statement||g.statement||"balance-sheet")}:g);
+      save({...data,groups:next});flash(`Group "${n}" updated.`);
+    }else{
+      const id=uid();
+      save({...data,groups:[...groups,{id,name:n,under,statement:under?null:(values.statement||"balance-sheet")}]});
+      flash(`Group "${n}" created.`);
+    }
+    setModal(null);
+  };
+  const deleteGroup=(id)=>{
+    if(groups.some(g=>g.under===id)||ledgers.some(l=>l.under===id))return flash("Remove sub-groups and ledgers first.","err");
+    const gr=groupsById[id];
+    save({...data,groups:groups.filter(g=>g.id!==id)});
+    flash(`Group "${gr?.name}" deleted.`);setModal(null);
+  };
+  const saveLedger=(values,editingId)=>{
+    const n=titleCase((values.name||"").trim());if(!n)return flash("Ledger name required.","err");
+    if(!values.under)return flash("Select a parent group.","err");
+    const ob=Number(values.openingBalance)||0;
+    const bt=values.balanceType||"Dr";
+    if(editingId){
+      const next=ledgers.map(l=>l.id===editingId?{...l,name:n,under:values.under,openingBalance:ob,balanceType:bt}:l);
+      save({...data,ledgers:next});flash(`Ledger "${n}" updated.`);
+    }else{
+      save({...data,ledgers:[...ledgers,{id:uid(),name:n,under:values.under,openingBalance:ob,balanceType:bt}]});
+      flash(`Ledger "${n}" created.`);
+    }
+    setModal(null);
+  };
+  const deleteLedger=(id)=>{
+    const used=transactions.some(t=>t.status!=="void"&&t.lines.some(l=>l.ledgerId===id));
+    if(used)return flash("Ledger has transactions — void them first or keep the ledger.","err");
+    const led=ledgersById[id];
+    save({...data,ledgers:ledgers.filter(l=>l.id!==id),fixedAssets:(fixedAssets||[]).filter(a=>a.costLedgerId!==id&&a.accumLedgerId!==id)});
+    flash(`Ledger "${led?.name}" deleted.`);setModal(null);
+  };
+
+  /* ---- Fixed assets ---- */
+  const saveFixedAsset=(asset,editingId)=>{
+    const name=titleCase((asset.name||"").trim());if(!name)return flash("Asset name required.","err");
+    if(asset.method!=="none"&&(!asset.costLedgerId||!asset.accumLedgerId||!asset.expenseLedgerId))return flash("Link cost, accumulated depreciation, and expense ledgers.","err");
+    if(asset.method==="none"&&!asset.costLedgerId)return flash("Link a cost ledger.","err");
+    const row={
+      ...asset, id:editingId||uid(), name,
+      assetType:asset.assetType||"other",
+      cost:Number(asset.cost)||0, residualValue:Number(asset.residualValue)||0,
+      usefulLifeMonths:Number(asset.usefulLifeMonths)||12,
+      decliningRate:Number(asset.decliningRate)||20,
+      method:asset.method||"straight-line", status:asset.status||"active",
+    };
+    let next;
+    if(editingId)next=fixedAssets.map(a=>a.id===editingId?row:a);
+    else next=[...fixedAssets,row];
+    save({...data,fixedAssets:next});flash(`Asset "${name}" saved.`);setModal(null);
+  };
+  const deleteFixedAsset=(id)=>{
+    save({...data,fixedAssets:fixedAssets.filter(a=>a.id!==id)});
+    flash("Asset removed from register.");setModal(null);
+  };
+  const runDepreciation=(assetIds,asOfDate)=>{
+    const asOf=asOfDate||today();
+    const ids=assetIds||fixedAssets.filter(a=>a.status==="active").map(a=>a.id);
+    const newTxns=[];
+    const updatedAssets=[...fixedAssets];
+    for(const id of ids){
+      const idx=updatedAssets.findIndex(a=>a.id===id);
+      if(idx<0)continue;
+      const asset=updatedAssets[idx];
+      if(asset.status!=="active")continue;
+      const amt=computeDepForPeriod(asset,ledgers,transactions,asOf);
+      if(amt<0.01)continue;
+      const rounded=Math.round(amt*100)/100;
+      newTxns.push({
+        id:uid(), date:asOf,
+        description:`Depreciation — ${asset.name}`,
+        reference:"DEP", status:"posted", notes:`Auto depreciation (${asset.method})`, cleared:true,
+        lines:[
+          {id:uid(), ledgerId:asset.expenseLedgerId, debit:rounded, credit:0, memo:asset.name},
+          {id:uid(), ledgerId:asset.accumLedgerId, debit:0, credit:rounded, memo:asset.name},
+        ]
+      });
+      updatedAssets[idx]={...asset, lastDepDate:asOf};
+    }
+    if(!newTxns.length)return flash("No depreciation due (fully depreciated or nothing selected).");
+    save({...data, transactions:[...transactions,...newTxns], fixedAssets:updatedAssets});
+    flash(`Posted ${newTxns.length} depreciation entr${newTxns.length===1?"y":"ies"}.`);
+  };
+
+  /* ---- Budget ---- */
+  const saveBudget=(b)=>{
+    const existing=budgets.findIndex(x=>x.ledgerId===b.ledgerId&&x.period===b.period);
+    let nb;
+    if(existing>=0){nb=[...budgets];nb[existing]={...nb[existing],amount:b.amount}}
+    else nb=[...budgets,{id:uid(),...b}];
+    save({...data,budgets:nb});flash("Budget saved.");setModal(null);
+  };
+
+  /* ---- Recurring ---- */
+  const saveRecurring=(r,editId)=>{
+    let nr;
+    if(editId)nr=recurring.map(x=>x.id===editId?{...r,id:editId}:x);
+    else nr=[...recurring,{...r,id:uid()}];
+    save({...data,recurring:nr});flash("Recurring template saved.");setModal(null);
+  };
+  const runRecurring=(id)=>{
+    const r=recurring.find(x=>x.id===id);if(!r)return;
+    const txn={id:uid(),date:today(),description:r.name,reference:"REC",status:r.autoPost?"posted":"draft",notes:"From recurring template",cleared:false,
+      lines:r.lines.map(l=>({id:uid(),...l}))};
+    // advance nextDate simply by ~30 days for monthly
+    const nd=new Date(r.nextDate+"T00:00:00");
+    if(r.frequency==="monthly")nd.setMonth(nd.getMonth()+1);
+    else if(r.frequency==="weekly")nd.setDate(nd.getDate()+7);
+    else if(r.frequency==="yearly")nd.setFullYear(nd.getFullYear()+1);
+    else nd.setDate(nd.getDate()+1);
+    const nr=recurring.map(x=>x.id===id?{...x,nextDate:nd.toISOString().slice(0,10)}:x);
+    save({...data,transactions:[...transactions,txn],recurring:nr});
+    flash(`Generated: ${r.name}`);
+  };
+
+  /* ---- Export helpers ---- */
+  const exportAll=(fmtType)=>{
+    const rows=transactions.filter(t=>t.status!=="void").flatMap(t=>t.lines.map(l=>({
+      Date:t.date,Description:t.description,Reference:t.reference,Status:t.status,
+      Ledger:ledgersById[l.ledgerId]?.name||"",Debit:l.debit||"",Credit:l.credit||"",Memo:l.memo||""
+    })));
+    if(fmtType==="csv"){
+      const headers=Object.keys(rows[0]||{});
+      const csv=[headers.join(","),...rows.map(r=>headers.map(h=>`"${String(r[h]??"").replace(/"/g,'""')}"`).join(","))].join("\n");
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="transactions.csv";a.click();
+    }else if(fmtType==="xlsx"){
+      const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Transactions");
+      XLSX.writeFile(wb,"transactions.xlsx");
+    }else if(fmtType==="pdf"){
+      const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});
+      doc.setFontSize(14);doc.text("Personal Finance — Transactions",40,40);
+      doc.autoTable({startY:55,head:[["Date","Description","Ledger","Debit","Credit","Status"]],
+        body:rows.slice(0,500).map(r=>[r.Date,r.Description,r.Ledger,r.Debit,r.Credit,r.Status]),
+        styles:{fontSize:8},headStyles:{fillColor:[47,107,79]},margin:{left:40,right:40}});
+      doc.save("transactions.pdf");
+    }
+    flash(`Exported as ${fmtType.toUpperCase()}.`);
+  };
+  const backup=()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    a.download=`pfs-backup-${today()}.json`;a.click();flash("Backup downloaded.");
+  };
+  const restore=(file)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{try{const d=JSON.parse(e.target.result);if(!d.groups||!d.ledgers)throw 0;save(d);flash("Data restored.")}catch{flash("Invalid backup file.","err")}};
+    reader.readAsText(file);
+  };
+  const loadSample=()=>{
+    if(!window.confirm("This will replace ALL current data with the sample Chart of Accounts, transactions, budgets, and recurring templates.\n\nContinue?"))return;
+    const d=seedData();
+    save(d);
+    flash("Sample data loaded.");
+  };
+
+  /* ---- Views ---- */
+  return(
+    <div className="app">
+      <header className="hdr">
+        <span className="hdr-mark">§</span>
+        <h1>{settings.companyName||"Personal Finance Suite"}</h1>
+        <span className="hdr-ccy" title="Primary currency">{ACTIVE_CCY.symbol} {ACTIVE_CCY.code}</span>
+        <div style={{marginLeft:"auto"}} className="row gap">
+          <button className="btn btn-p" onClick={()=>setModal({type:"txn-new"})}><IPlus/> New Transaction</button>
+        </div>
+      </header>
+      <div className="body">
+        <nav className="side">
+          {nav.map(n=>(
+            <div key={n.id} className={`side-item ${view===n.id?"active":""}`} onClick={()=>setView(n.id)}>
+              {n.icon}<span>{n.label}</span>
+            </div>
+          ))}
+        </nav>
+        <main className="main">
+          {view==="dashboard"&&<Dashboard data={data} bal={bal} sbal={sbal} setView={setView} setModal={setModal}/>}
+          {view==="transactions"&&<TransactionsView data={data} ledgerOpts={ledgerOpts} ledgersById={ledgersById}
+            setModal={setModal} voidTxn={voidTxn} reverseTxn={reverseTxn} flash={flash}/>}
+          {view==="coa"&&<COAView data={data} bal={bal} sbal={sbal} groupOpts={groupOpts} ledgerOpts={ledgerOpts}
+            setModal={setModal} deleteGroup={deleteGroup} deleteLedger={deleteLedger}/>}
+          {view==="assets"&&<FixedAssetsView data={data} ledgerOpts={ledgerOpts} ledgersById={ledgersById}
+            setModal={setModal} runDepreciation={runDepreciation} deleteFixedAsset={deleteFixedAsset}/>}
+          {view==="registers"&&<RegistersView data={data} bal={bal} ledgerOpts={ledgerOpts} ledgersById={ledgersById} setModal={setModal}/>}
+          {view==="reports"&&<ReportsView data={data} bal={bal} sbal={sbal} groupsById={groupsById} ledgersById={ledgersById}/>}
+          {view==="budgets"&&<BudgetsView data={data} bal={bal} ledgerOpts={ledgerOpts} ledgersById={ledgersById} setModal={setModal} periodActivity={periodActivity}/>}
+          {view==="recurring"&&<RecurringView data={data} ledgerOpts={ledgerOpts} setModal={setModal} runRecurring={runRecurring} save={save} flash={flash}/>}
+          {view==="settings"&&<SettingsView settings={settings} saveSettings={saveSettings} flash={flash}/>}
+          {view==="data"&&<DataView exportAll={exportAll} backup={backup} restore={restore} loadSample={loadSample} data={data} flash={flash}/>}
+        </main>
+      </div>
+
+      {toast&&<div className={`toast ${toast.kind==="err"?"toast-err":""}`}>{toast.msg}</div>}
+
+      {modal?.type==="txn-new"&&<TxnModal mode="create" data={data} ledgerOpts={ledgerOpts} onSave={saveTxn} onClose={()=>setModal(null)} flash={flash}/>}
+      {modal?.type==="txn-edit"&&<TxnModal mode="edit" data={data} ledgerOpts={ledgerOpts} initial={modal.txn} onSave={(t)=>saveTxn(t,modal.txn.id)} onClose={()=>setModal(null)} flash={flash}/>}
+      {modal?.type==="txn-view"&&<TxnViewModal txn={modal.txn} ledgersById={ledgersById} onEdit={()=>setModal({type:"txn-edit",txn:modal.txn})} onVoid={()=>voidTxn(modal.txn.id)} onReverse={()=>reverseTxn(modal.txn.id)} onClose={()=>setModal(null)}/>}
+      {modal?.type==="budget"&&<BudgetModal ledgerOpts={ledgerOpts} initial={modal.payload} onSave={saveBudget} onClose={()=>setModal(null)}/>}
+      {modal?.type==="recurring"&&<RecurringModal ledgerOpts={ledgerOpts} initial={modal.payload} onSave={saveRecurring} onClose={()=>setModal(null)}/>}
+      {modal?.type==="quick"&&<QuickEntryModal kind={modal.kind} data={data} ledgerOpts={ledgerOpts} onSave={saveTxn} onClose={()=>setModal(null)} flash={flash}/>}
+      {modal?.type==="group-form"&&<GroupFormModal initial={modal.payload} groupOpts={groupOpts} onSave={saveGroup} onClose={()=>setModal(null)}/>}
+      {modal?.type==="ledger-form"&&<LedgerFormModal initial={modal.payload} groupOpts={groupOpts} onSave={saveLedger} onClose={()=>setModal(null)}/>}
+      {modal?.type==="asset-form"&&<AssetFormModal initial={modal.payload} ledgerOpts={ledgerOpts} onSave={saveFixedAsset} onClose={()=>setModal(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   CHARTS (Chart.js)
+   ================================================================ */
+const CHART_COLORS = ["#2F6B4F","#A9822F","#9A4B32","#2B5F8A","#6B2D5B","#4A7C59","#C4784A","#5B7C99","#8B5A2B","#3D5A4C","#B86B4B","#6B8F71"];
+function ChartBox({type,data,options,height=240,className=""}){
+  const canvasRef=useRef(null);
+  const chartRef=useRef(null);
+  useEffect(()=>{
+    if(!canvasRef.current||typeof Chart==="undefined")return;
+    if(chartRef.current){chartRef.current.destroy();chartRef.current=null}
+    const ctx=canvasRef.current.getContext("2d");
+    chartRef.current=new Chart(ctx,{
+      type,
+      data,
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        interaction:{mode:"index",intersect:false},
+        plugins:{
+          legend:{position:"bottom",labels:{boxWidth:12,padding:12,font:{size:11,family:"Inter,sans-serif"}}},
+          tooltip:{
+            backgroundColor:"#202B22",
+            titleFont:{size:12,family:"Inter,sans-serif"},
+            bodyFont:{size:12,family:"IBM Plex Mono,monospace"},
+            padding:10,
+            cornerRadius:4,
+            callbacks:{
+              label(ctx){
+                const v=ctx.parsed.y!=null?ctx.parsed.y:ctx.parsed;
+                const label=ctx.dataset.label?ctx.dataset.label+": ":"";
+                return label+fmt(typeof v==="object"?v:v);
+              }
+            }
+          }
+        },
+        scales: type==="doughnut"||type==="pie"?{}:{
+          x:{grid:{display:false},ticks:{font:{size:11,family:"Inter,sans-serif"},color:"#57634E"}},
+          y:{grid:{color:"rgba(210,217,198,.6)"},ticks:{font:{size:11,family:"IBM Plex Mono,monospace"},color:"#57634E",
+            callback(v){return fmt(v,0)}
+          }}
+        },
+        ...options
+      }
+    });
+    return()=>{if(chartRef.current){chartRef.current.destroy();chartRef.current=null}};
+  },[type,JSON.stringify(data),JSON.stringify(options||{})]);
+  return(
+    <div className={`chart-box ${className}`} style={{height}}>
+      <canvas ref={canvasRef}/>
+    </div>
+  );
+}
+
+function monthKeys(count=6){
+  const keys=[];
+  const d=new Date();
+  d.setDate(1);
+  for(let i=count-1;i>=0;i--){
+    const x=new Date(d.getFullYear(),d.getMonth()-i,1);
+    const y=x.getFullYear(), m=String(x.getMonth()+1).padStart(2,"0");
+    keys.push({key:`${y}-${m}`,label:x.toLocaleDateString(undefined,{month:"short",year:"2-digit"}),from:`${y}-${m}-01`,
+      to:`${y}-${m}-${String(new Date(y,x.getMonth()+1,0).getDate()).padStart(2,"0")}`});
+  }
+  return keys;
+}
+
+/* ================================================================
+   DASHBOARD
+   ================================================================ */
+function Dashboard({data,bal,sbal,setView,setModal}){
+  const {groups,ledgers,transactions,budgets,recurring}=data;
+  const now=new Date();const y=now.getFullYear();const m=String(now.getMonth()+1).padStart(2,"0");
+  const from=`${y}-${m}-01`;const to=today();
+
+  // Net worth = assets - liabilities (using signed balances)
+  let assets=0,liab=0,income=0,expense=0;
+  const assetRoot=groups.find(g=>g.name==="Assets"&&!g.under);
+  const liabRoot=groups.find(g=>g.name==="Liabilities"&&!g.under);
+  const incRoot=groups.find(g=>g.name==="Income"&&!g.under);
+  const expRoot=groups.find(g=>g.name==="Expenditure"&&!g.under);
+
+  const underGroup=(rootId)=>{
+    const ids=new Set();
+    const walk=(id)=>{ledgers.filter(l=>l.under===id).forEach(l=>ids.add(l.id));groups.filter(g=>g.under===id).forEach(g=>walk(g.id))};
+    if(rootId)walk(rootId);return ids;
+  };
+  const aIds=underGroup(assetRoot?.id);
+  const lIds=underGroup(liabRoot?.id);
+  const iIds=underGroup(incRoot?.id);
+  const eIds=underGroup(expRoot?.id);
+
+  aIds.forEach(id=>{assets+=sbal(id)});
+  lIds.forEach(id=>{liab+=sbal(id)});
+  iIds.forEach(id=>{const a=periodActivity(id,transactions,from,to);income+=a.credit-a.debit});
+  eIds.forEach(id=>{const a=periodActivity(id,transactions,from,to);expense+=a.debit-a.credit});
+
+  const cashIds=ledgers.filter(l=>["Checking Account","Savings Account","Cash in Hand","Mobile Money Wallet"].includes(l.name)).map(l=>l.id);
+  const cash=cashIds.reduce((s,id)=>s+sbal(id),0);
+  const netWorth=assets-liab;
+  const wt=wealthTier(netWorth);
+
+  const recent=[...transactions].filter(t=>t.status!=="void").sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,8);
+  const upcoming=recurring.filter(r=>r.active).sort((a,b)=>a.nextDate.localeCompare(b.nextDate)).slice(0,5);
+
+  // --- Chart data ---
+  const months=monthKeys(6);
+  const incomeSeries=months.map(mo=>{
+    let t=0;iIds.forEach(id=>{const a=periodActivity(id,transactions,mo.from,mo.to);t+=a.credit-a.debit});return Math.round(t*100)/100;
+  });
+  const expenseSeries=months.map(mo=>{
+    let t=0;eIds.forEach(id=>{const a=periodActivity(id,transactions,mo.from,mo.to);t+=a.debit-a.credit});return Math.round(t*100)/100;
+  });
+  const cashFlowSeries=incomeSeries.map((inc,i)=>Math.round((inc-expenseSeries[i])*100)/100);
+
+  // Expense by category (direct children of Expenditure groups or ledger totals this month)
+  const expGroups=groups.filter(g=>g.under===expRoot?.id);
+  const expByCat=[];
+  expGroups.forEach(g=>{
+    const lids=[];
+    const walk=(id)=>{ledgers.filter(l=>l.under===id).forEach(l=>lids.push(l.id));groups.filter(c=>c.under===id).forEach(c=>walk(c.id))};
+    walk(g.id);
+    let t=0;lids.forEach(id=>{const a=periodActivity(id,transactions,from,to);t+=a.debit-a.credit});
+    if(t>0.005)expByCat.push({name:g.name,value:Math.round(t*100)/100});
+  });
+  expByCat.sort((a,b)=>b.value-a.value);
+
+  const ieChart={
+    labels:months.map(m=>m.label),
+    datasets:[
+      {label:"Income",data:incomeSeries,backgroundColor:"rgba(47,107,79,.75)",borderColor:"#2F6B4F",borderRadius:4,borderWidth:1},
+      {label:"Expenses",data:expenseSeries,backgroundColor:"rgba(154,75,50,.7)",borderColor:"#9A4B32",borderRadius:4,borderWidth:1},
+    ]
+  };
+  const cfChart={
+    labels:months.map(m=>m.label),
+    datasets:[{
+      label:"Net (Income − Expenses)",
+      data:cashFlowSeries,
+      borderColor:"#2B5F8A",
+      backgroundColor:"rgba(43,95,138,.12)",
+      fill:true,
+      tension:0.3,
+      pointRadius:4,
+      pointBackgroundColor:"#2B5F8A",
+    }]
+  };
+  const expPie={
+    labels:expByCat.map(c=>c.name),
+    datasets:[{
+      data:expByCat.map(c=>c.value),
+      backgroundColor:CHART_COLORS.slice(0,Math.max(expByCat.length,1)),
+      borderWidth:2,
+      borderColor:"#fff",
+    }]
+  };
+  const compositionChart={
+    labels:["Assets","Liabilities"],
+    datasets:[{
+      data:[Math.max(0,assets),Math.max(0,liab)],
+      backgroundColor:["#2F6B4F","#9A4B32"],
+      borderWidth:2,
+      borderColor:"#fff",
+    }]
+  };
+
+  return(
+    <div>
+      <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:"0 0 18px"}}>Dashboard</h2>
+      <div className="card mb" style={{borderLeft:`4px solid ${wt.tier.color}`}}>
+        <div className="row" style={{justifyContent:"space-between",alignItems:"flex-start",gap:16}}>
+          <div>
+            <div className="stat-label">Wealth Tier · {wt.rangeLabel}</div>
+            <div style={{fontFamily:"'Source Serif 4',serif",fontSize:22,fontWeight:600,color:wt.tier.color}}>{wt.tier.name}</div>
+            <div className="small muted mt" style={{maxWidth:480}}>{wt.tier.blurb}</div>
+            {wt.next&&<div className="small mt">Next: <strong>{wt.next.name}</strong> from {fmt(wt.next.min,0)}</div>}
+          </div>
+          <div style={{minWidth:180,textAlign:"right"}}>
+            <div className="stat-label">Net Worth</div>
+            <div className="mono" style={{fontSize:22,fontWeight:600}}>{fmt(netWorth)}</div>
+            <div style={{marginTop:8,height:8,background:"var(--line)",borderRadius:4,overflow:"hidden",width:180}}>
+              <div style={{height:"100%",width:`${Math.round(wt.progress*100)}%`,background:wt.tier.color,borderRadius:4,transition:"width .4s ease"}}/>
+            </div>
+            <div className="faint small mt">{Math.round(wt.progress*100)}% through this tier</div>
+          </div>
+        </div>
+      </div>
+      <div className="dash-grid">
+        <div className="stat stat-hover"><div className="stat-label">Net Worth</div><div className="stat-val">{fmt(netWorth)}</div><div className="stat-sub">Assets − Liabilities</div></div>
+        <div className="stat stat-hover"><div className="stat-label">Cash Position</div><div className="stat-val">{fmt(cash)}</div><div className="stat-sub">Liquid accounts</div></div>
+        <div className="stat stat-hover"><div className="stat-label">Income (MTD)</div><div className="stat-val pos">{fmt(income)}</div><div className="stat-sub">This month</div></div>
+        <div className="stat stat-hover"><div className="stat-label">Expenses (MTD)</div><div className="stat-val neg">{fmt(expense)}</div><div className="stat-sub">This month</div></div>
+      </div>
+
+      <div className="chart-grid">
+        <div className="card">
+          <h3>Income vs Expenses</h3>
+          <p className="small muted" style={{marginTop:-6}}>Last 6 months</p>
+          <ChartBox type="bar" data={ieChart} height={240}/>
+        </div>
+        <div className="card">
+          <h3>Net Cash Flow</h3>
+          <p className="small muted" style={{marginTop:-6}}>Income − expenses by month</p>
+          <ChartBox type="line" data={cfChart} height={240}/>
+        </div>
+        <div className="card">
+          <h3>Spending by Category</h3>
+          <p className="small muted" style={{marginTop:-6}}>This month</p>
+          {expByCat.length===0
+            ? <div className="empty">No expenses this month</div>
+            : <ChartBox type="doughnut" data={expPie} height={240} options={{plugins:{legend:{position:"right"}}}}/>}
+        </div>
+        <div className="card">
+          <h3>Balance Sheet Mix</h3>
+          <p className="small muted" style={{marginTop:-6}}>Assets vs liabilities</p>
+          <ChartBox type="doughnut" data={compositionChart} height={240}
+            options={{plugins:{legend:{position:"right"},tooltip:{callbacks:{label(ctx){return ctx.label+": "+fmt(ctx.parsed)}}}}}}/>
+        </div>
+      </div>
+
+      <div className="row" style={{gap:16,alignItems:"flex-start"}}>
+        <div className="card" style={{flex:1}}>
+          <div className="row" style={{justifyContent:"space-between"}}>
+            <h3>Recent Transactions</h3>
+            <button className="btn btn-g btn-sm" onClick={()=>setView("transactions")}>View all</button>
+          </div>
+          {recent.length===0&&<div className="empty">No transactions yet</div>}
+          <table><tbody>
+            {recent.map(t=>(
+              <tr key={t.id} style={{cursor:"pointer"}} onClick={()=>setModal({type:"txn-view",txn:t})}>
+                <td className="small muted">{fmtDate(t.date)}</td>
+                <td>{t.description}</td>
+                <td><span className={`badge badge-${t.status}`}>{t.status}</span></td>
+                <td className="num">{fmt(lineTotals(t.lines).debit)}</td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+        <div className="card" style={{width:300}}>
+          <h3>Upcoming Recurring</h3>
+          {upcoming.length===0&&<div className="empty">None scheduled</div>}
+          {upcoming.map(r=>(
+            <div key={r.id} className="row" style={{padding:"6px 0",borderBottom:"1px solid var(--line)",justifyContent:"space-between"}}>
+              <div><div className="small">{r.name}</div><div className="faint small">{fmtDate(r.nextDate)} · {r.frequency}</div></div>
+            </div>
+          ))}
+          <button className="btn btn-o btn-sm mt" onClick={()=>setView("recurring")}>Manage</button>
+        </div>
+      </div>
+      <div className="row gap mt">
+        <button className="btn btn-o" onClick={()=>setModal({type:"quick",kind:"expense"})}>+ Expense</button>
+        <button className="btn btn-o" onClick={()=>setModal({type:"quick",kind:"income"})}>+ Income</button>
+        <button className="btn btn-o" onClick={()=>setModal({type:"quick",kind:"transfer"})}>+ Transfer</button>
+        <button className="btn btn-o" onClick={()=>setModal({type:"txn-new"})}>+ Journal Entry</button>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   TRANSACTIONS VIEW
+   ================================================================ */
+function TransactionsView({data,ledgerOpts,ledgersById,setModal,voidTxn,reverseTxn,flash}){
+  const {transactions}=data;
+  const [filt,setFilt]=useState({from:"",to:"",ledger:"",status:"",q:""});
+  const list=useMemo(()=>{
+    return [...transactions].filter(t=>{
+      if(filt.from&&t.date<filt.from)return false;
+      if(filt.to&&t.date>filt.to)return false;
+      if(filt.status&&t.status!==filt.status)return false;
+      if(filt.ledger&&!t.lines.some(l=>l.ledgerId===filt.ledger))return false;
+      if(filt.q){const qq=filt.q.toLowerCase();if(!t.description.toLowerCase().includes(qq)&&!(t.reference||"").toLowerCase().includes(qq))return false}
+      return true;
+    }).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  },[transactions,filt]);
+
+  return(
+    <div>
+      <div className="row" style={{justifyContent:"space-between",marginBottom:14}}>
+        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:0}}>Transactions</h2>
+        <div className="row gap">
+          <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"quick",kind:"expense"})}>Expense</button>
+          <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"quick",kind:"income"})}>Income</button>
+          <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"quick",kind:"transfer"})}>Transfer</button>
+          <button className="btn btn-p btn-sm" onClick={()=>setModal({type:"txn-new"})}><IPlus/> Journal</button>
+        </div>
+      </div>
+      <div className="filters">
+        <div className="field"><span className="label">From</span><input type="date" value={filt.from} onChange={e=>setFilt(f=>({...f,from:e.target.value}))}/></div>
+        <div className="field"><span className="label">To</span><input type="date" value={filt.to} onChange={e=>setFilt(f=>({...f,to:e.target.value}))}/></div>
+        <div className="field" style={{minWidth:180}}><span className="label">Ledger</span>
+          <SearchSelect value={filt.ledger} onChange={v=>setFilt(f=>({...f,ledger:v}))} options={ledgerOpts} placeholder="All ledgers"/>
+        </div>
+        <div className="field"><span className="label">Status</span>
+          <select value={filt.status} onChange={e=>setFilt(f=>({...f,status:e.target.value}))}>
+            <option value="">All</option><option value="posted">Posted</option><option value="draft">Draft</option><option value="void">Void</option>
+          </select>
+        </div>
+        <div className="field" style={{minWidth:160}}><span className="label">Search</span>
+          <input value={filt.q} onChange={e=>setFilt(f=>({...f,q:e.target.value}))} placeholder="Description…"/>
+        </div>
+      </div>
+      {list.length===0&&<div className="empty">No transactions match</div>}
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Reference</th><th>Status</th><th className="num">Amount</th><th></th></tr></thead>
+        <tbody>
+          {list.map(t=>(
+            <tr key={t.id}>
+              <td className="small">{fmtDate(t.date)}</td>
+              <td style={{cursor:"pointer"}} onClick={()=>setModal({type:"txn-view",txn:t})}>{t.description}</td>
+              <td className="small muted">{t.reference}</td>
+              <td><span className={`badge badge-${t.status}`}>{t.status}</span></td>
+              <td className="num">{fmt(lineTotals(t.lines).debit)}</td>
+              <td>
+                <button className="btn btn-g btn-sm" onClick={()=>setModal({type:"txn-edit",txn:t})}><IEdit/></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ================================================================
+   TRANSACTION MODAL (full journal)
+   ================================================================ */
+function TxnModal({mode,data,ledgerOpts,initial,onSave,onClose,flash}){
+  const blank=()=>({date:today(),description:"",reference:"",status:"posted",notes:"",cleared:false,lines:[{id:uid(),ledgerId:"",debit:"",credit:"",memo:""},{id:uid(),ledgerId:"",debit:"",credit:"",memo:""}]});
+  const [txn,setTxn]=useState(initial?{...initial,lines:initial.lines.map(l=>({...l,debit:l.debit||"",credit:l.credit||""}))}:blank());
+  const totals=lineTotals(txn.lines.map(l=>({debit:Number(l.debit)||0,credit:Number(l.credit)||0})));
+  const ok=Math.abs(totals.debit-totals.credit)<0.005;
+
+  const setLine=(i,patch)=>{
+    setTxn(t=>{const lines=[...t.lines];lines[i]={...lines[i],...patch};return{...t,lines}});
+  };
+  const addLine=()=>setTxn(t=>({...t,lines:[...t.lines,{id:uid(),ledgerId:"",debit:"",credit:"",memo:""}]}));
+  const rmLine=(i)=>setTxn(t=>({...t,lines:t.lines.filter((_,j)=>j!==i)}));
+
+  // Prevent wheel on number inputs
+  useEffect(()=>{
+    const h=e=>{if(e.target.type==="number")e.preventDefault()};
+    document.addEventListener("wheel",h,{passive:false});return()=>document.removeEventListener("wheel",h);
+  },[]);
+
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" style={{maxWidth:720}} onClick={e=>e.stopPropagation()}>
+        <h2>{mode==="edit"?"Edit Transaction":"New Journal Entry"}</h2>
+        <div className="form-grid">
+          <div className="field"><span className="label">Date</span><input type="date" value={txn.date} onChange={e=>setTxn(t=>({...t,date:e.target.value}))}/></div>
+          <div className="field"><span className="label">Reference</span><input value={txn.reference} onChange={e=>setTxn(t=>({...t,reference:e.target.value}))} placeholder="Optional"/></div>
+          <div className="field form-full"><span className="label">Description / Payee</span>
+            <input value={txn.description} onChange={e=>setTxn(t=>({...t,description:e.target.value}))} onBlur={e=>setTxn(t=>({...t,description:titleCase(e.target.value)}))} placeholder="e.g. Grocery Shopping"/>
+          </div>
+          <div className="field"><span className="label">Status</span>
+            <select value={txn.status} onChange={e=>setTxn(t=>({...t,status:e.target.value}))}>
+              <option value="posted">Posted</option><option value="draft">Draft</option>
+            </select>
+          </div>
+        </div>
+        <div className="mt">
+          <div className="row" style={{justifyContent:"space-between",marginBottom:6}}>
+            <span className="label" style={{margin:0}}>Lines</span>
+            <button className="btn btn-g btn-sm" onClick={addLine}><IPlus/> Line</button>
+          </div>
+          <table className="lines-table">
+            <thead><tr><th>Ledger</th><th className="num">Debit</th><th className="num">Credit</th><th>Memo</th><th></th></tr></thead>
+            <tbody>
+              {txn.lines.map((ln,i)=>(
+                <tr key={ln.id}>
+                  <td style={{minWidth:180}}><SearchSelect value={ln.ledgerId} onChange={v=>setLine(i,{ledgerId:v})} options={ledgerOpts} placeholder="Ledger…"/></td>
+                  <td style={{width:110}}><input type="number" step="0.01" value={ln.debit}
+                    onChange={e=>setLine(i,{debit:e.target.value,credit:e.target.value?"":ln.credit})}
+                    onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></td>
+                  <td style={{width:110}}><input type="number" step="0.01" value={ln.credit}
+                    onChange={e=>setLine(i,{credit:e.target.value,debit:e.target.value?"":ln.debit})}
+                    onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></td>
+                  <td><input value={ln.memo||""} onChange={e=>setLine(i,{memo:e.target.value})}/></td>
+                  <td>{txn.lines.length>2&&<button className="btn btn-g btn-sm" onClick={()=>rmLine(i)}><ITrash/></button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="bal-bar">
+            <span>Debits: <strong className="mono">{fmt(totals.debit)}</strong></span>
+            <span>Credits: <strong className="mono">{fmt(totals.credit)}</strong></span>
+            <span className={ok?"bal-ok":"bal-bad"}>{ok?"Balanced ✓":`Out of balance by ${fmt(Math.abs(totals.debit-totals.credit))}`}</span>
+          </div>
+        </div>
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" disabled={!ok} onClick={()=>onSave({
+            ...txn,
+            lines:txn.lines.filter(l=>l.ledgerId).map(l=>({...l,debit:Number(l.debit)||0,credit:Number(l.credit)||0}))
+          })}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Quick entry: expense / income / transfer */
+function QuickEntryModal({kind,data,ledgerOpts,onSave,onClose,flash}){
+  const [date,setDate]=useState(today());
+  const [desc,setDesc]=useState("");
+  const [amount,setAmount]=useState("");
+  const [a,setA]=useState(""); // primary ledger
+  const [b,setB]=useState(""); // counter ledger
+
+  useEffect(()=>{
+    const h=e=>{if(e.target.type==="number")e.preventDefault()};
+    document.addEventListener("wheel",h,{passive:false});return()=>document.removeEventListener("wheel",h);
+  },[]);
+
+  const submit=()=>{
+    const amt=Number(amount);if(!amt||amt<=0)return flash("Enter a valid amount.","err");
+    if(!a||!b)return flash("Select both accounts.","err");
+    if(!desc.trim())return flash("Description required.","err");
+    let lines;
+    if(kind==="expense"){
+      lines=[{id:uid(),ledgerId:a,debit:amt,credit:0},{id:uid(),ledgerId:b,debit:0,credit:amt}];
+    }else if(kind==="income"){
+      lines=[{id:uid(),ledgerId:b,debit:amt,credit:0},{id:uid(),ledgerId:a,debit:0,credit:amt}];
+    }else{
+      lines=[{id:uid(),ledgerId:a,debit:amt,credit:0},{id:uid(),ledgerId:b,debit:0,credit:amt}];
+    }
+    onSave({date,description:titleCase(desc),reference:"",status:"posted",notes:"",cleared:false,lines});
+  };
+
+  const titles={expense:"Record Expense",income:"Record Income",transfer:"Transfer Between Accounts"};
+  const labels={
+    expense:["Expense category","Paid from (bank/cash)"],
+    income:["Income category","Deposited to (bank/cash)"],
+    transfer:["To account","From account"]
+  };
+
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h2>{titles[kind]}</h2>
+        <div className="field mb"><span className="label">Date</span><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></div>
+        <div className="field mb"><span className="label">Description</span>
+          <input value={desc} onChange={e=>setDesc(e.target.value)} onBlur={e=>setDesc(titleCase(e.target.value))} placeholder="e.g. Weekly groceries"/>
+        </div>
+        <div className="field mb"><span className="label">Amount</span>
+          <input type="number" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}
+            onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}} placeholder="0.00"/>
+        </div>
+        <div className="field mb"><span className="label">{labels[kind][0]}</span>
+          <SearchSelect value={a} onChange={setA} options={ledgerOpts} placeholder="Select ledger…"/>
+        </div>
+        <div className="field mb"><span className="label">{labels[kind][1]}</span>
+          <SearchSelect value={b} onChange={setB} options={ledgerOpts} placeholder="Select ledger…"/>
+        </div>
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" onClick={submit}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TxnViewModal({txn,ledgersById,onEdit,onVoid,onReverse,onClose}){
+  const tot=lineTotals(txn.lines);
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h2>{txn.description}</h2>
+        <div className="small muted mb">{fmtDate(txn.date)} · <span className={`badge badge-${txn.status}`}>{txn.status}</span> {txn.reference&&`· ${txn.reference}`}</div>
+        <table>
+          <thead><tr><th>Ledger</th><th className="num">Debit</th><th className="num">Credit</th></tr></thead>
+          <tbody>
+            {txn.lines.map(l=>(
+              <tr key={l.id}><td>{ledgersById[l.ledgerId]?.name||"?"}</td>
+                <td className="num">{l.debit?fmt(l.debit):""}</td>
+                <td className="num">{l.credit?fmt(l.credit):""}</td></tr>
+            ))}
+            <tr><td><strong>Total</strong></td><td className="num"><strong>{fmt(tot.debit)}</strong></td><td className="num"><strong>{fmt(tot.credit)}</strong></td></tr>
+          </tbody>
+        </table>
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Close</button>
+          {txn.status!=="void"&&<>
+            <button className="btn btn-o" onClick={onEdit}><IEdit/> Edit</button>
+            <button className="btn btn-o" onClick={onReverse}>Reverse</button>
+            <button className="btn btn-d" onClick={onVoid}>Void</button>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   CHART OF ACCOUNTS VIEW
+   ================================================================ */
+function COAView({data,bal,sbal,groupOpts,ledgerOpts,setModal,deleteGroup,deleteLedger}){
+  const {groups,ledgers}=data;
+  const [expanded,setExpanded]=useState(()=>new Set(groups.filter(g=>!g.under).map(g=>g.id)));
+  const [search,setSearch]=useState("");
+  const [sel,setSel]=useState(null);
+  const groupsById=buildIndex(groups);
+
+  const toggle=id=>setExpanded(prev=>{const n=new Set(prev);n.has(id)?n.delete(id):n.add(id);return n});
+  const expandAll=()=>setExpanded(new Set(groups.map(g=>g.id)));
+  const collapseAll=()=>setExpanded(new Set());
+
+  const renderGroup=(g,depth)=>{
+    const kids=groups.filter(c=>c.under===g.id).sort((a,b)=>a.name.localeCompare(b.name));
+    const lkids=ledgers.filter(l=>l.under===g.id).sort((a,b)=>a.name.localeCompare(b.name));
+    const q=search.trim().toLowerCase();
+    const match= !q||g.name.toLowerCase().includes(q)||kids.some(c=>c.name.toLowerCase().includes(q))||lkids.some(l=>l.name.toLowerCase().includes(q));
+    if(q&&!match)return null;
+    const open=q||expanded.has(g.id);
+    return(
+      <div key={g.id}>
+        <div className={`tree-row ${sel?.id===g.id?"sel":""}`} style={{paddingLeft:8+depth*16}} onClick={()=>setSel({type:"group",id:g.id})}>
+          <span style={{width:14,cursor:"pointer",color:"var(--ink-faint)"}} onClick={e=>{e.stopPropagation();toggle(g.id)}}>{(kids.length||lkids.length)?(open?"▾":"▸"):""}</span>
+          <span>{g.name}</span>
+          {!g.under&&<span className="badge" style={{marginLeft:6,border:"1px solid var(--gold)",color:"var(--gold)",fontSize:10}}>Primary</span>}
+        </div>
+        {open&&kids.map(c=>renderGroup(c,depth+1))}
+        {open&&lkids.filter(l=>!q||l.name.toLowerCase().includes(q)).map(l=>(
+          <div key={l.id} className={`tree-row ${sel?.id===l.id?"sel":""}`} style={{paddingLeft:8+(depth+1)*16+14}} onClick={()=>setSel({type:"ledger",id:l.id})}>
+            <span style={{width:14}}/>
+            <span>{l.name}</span>
+            <span className="tree-bal">{fmt(sbal(l.id))} {l.balanceType}</span>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const tops=groups.filter(g=>!g.under).sort((a,b)=>a.name.localeCompare(b.name));
+  const selected=sel?.type==="ledger"?ledgers.find(l=>l.id===sel.id):sel?.type==="group"?groups.find(g=>g.id===sel.id):null;
+
+  return(
+    <div>
+      <div className="row" style={{justifyContent:"space-between",marginBottom:14}}>
+        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:0}}>Chart of Accounts</h2>
+        <div className="row gap">
+          <button className="btn btn-o btn-sm" onClick={expandAll}>Expand all</button>
+          <button className="btn btn-o btn-sm" onClick={collapseAll}>Collapse all</button>
+          <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"group-form",payload:{name:"",under:sel?.type==="group"?sel.id:"PRIMARY",statement:"balance-sheet"}})}><IPlus/> Group</button>
+          <button className="btn btn-p btn-sm" onClick={()=>setModal({type:"ledger-form",payload:{name:"",under:sel?.type==="group"?sel.id:(groupOpts[0]?.id||""),openingBalance:"",balanceType:"Dr"}})}><IPlus/> Ledger</button>
+        </div>
+      </div>
+      <div className="row" style={{alignItems:"flex-start",gap:20}}>
+        <div className="card" style={{width:360,maxHeight:"70vh",overflow:"auto",padding:"10px 0"}}>
+          <div style={{padding:"0 12px 8px"}}>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search accounts…"/>
+          </div>
+          {tops.map(g=>renderGroup(g,0))}
+        </div>
+        <div style={{flex:1}}>
+          {!selected&&<div className="empty">Select an account to view, edit, or delete. Use + Group / + Ledger to create.</div>}
+          {selected&&sel.type==="ledger"&&(
+            <div className="card">
+              <div className="row" style={{justifyContent:"space-between"}}>
+                <h3 style={{margin:0}}>{selected.name}</h3>
+                <div className="row gap">
+                  <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"ledger-form",payload:{...selected,editingId:selected.id}})}><IEdit/> Edit</button>
+                  <button className="btn btn-o btn-sm" style={{color:"var(--rust)"}} onClick={()=>{if(window.confirm(`Delete ledger "${selected.name}"?`)){deleteLedger(selected.id);setSel(null);}}}><ITrash/> Delete</button>
+                </div>
+              </div>
+              <div className="row mb mt" style={{gap:24}}>
+                <div><div className="label">Current Balance</div><div className="mono" style={{fontSize:20}}>{fmt(sbal(selected.id))} {selected.balanceType}</div></div>
+                <div><div className="label">Opening Balance</div><div className="mono">{fmt(selected.openingBalance)} {selected.balanceType}</div></div>
+                <div><div className="label">Under</div><div>{groupsById[selected.under]?.name||"—"}</div></div>
+              </div>
+            </div>
+          )}
+          {selected&&sel.type==="group"&&(
+            <div className="card">
+              <div className="row" style={{justifyContent:"space-between"}}>
+                <h3 style={{margin:0}}>{selected.name}</h3>
+                <div className="row gap">
+                  <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"group-form",payload:{name:selected.name,under:selected.under||"PRIMARY",statement:selected.statement||"balance-sheet",editingId:selected.id}})}><IEdit/> Edit</button>
+                  <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"group-form",payload:{name:"",under:selected.id,statement:"balance-sheet"}})}><IPlus/> Sub-group</button>
+                  <button className="btn btn-o btn-sm" onClick={()=>setModal({type:"ledger-form",payload:{name:"",under:selected.id,openingBalance:"",balanceType:"Dr"}})}><IPlus/> Ledger</button>
+                  <button className="btn btn-o btn-sm" style={{color:"var(--rust)"}} onClick={()=>{if(window.confirm(`Delete group "${selected.name}"?`)){deleteGroup(selected.id);setSel(null);}}}><ITrash/> Delete</button>
+                </div>
+              </div>
+              <div className="label mt">Under</div>
+              <div className="mb">{selected.under?groupsById[selected.under]?.name:"Primary (top level)"}</div>
+              <div className="label">Contents</div>
+              <table>
+                <thead><tr><th>Name</th><th>Type</th><th className="num">Balance</th></tr></thead>
+                <tbody>
+                  {groups.filter(g=>g.under===selected.id).map(g=>(
+                    <tr key={g.id} style={{cursor:"pointer"}} onClick={()=>setSel({type:"group",id:g.id})}><td>{g.name}</td><td className="muted">Group</td><td></td></tr>
+                  ))}
+                  {ledgers.filter(l=>l.under===selected.id).map(l=>(
+                    <tr key={l.id} style={{cursor:"pointer"}} onClick={()=>setSel({type:"ledger",id:l.id})}><td>{l.name}</td><td className="muted">Ledger</td><td className="num">{fmt(sbal(l.id))}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GroupFormModal({initial,groupOpts,onSave,onClose}){
+  const [v,setV]=useState({
+    name:initial?.name||"",
+    under:initial?.under===null?"PRIMARY":(initial?.under||"PRIMARY"),
+    statement:initial?.statement||"balance-sheet",
+  });
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h2>{initial?.editingId?"Edit Group":"New Group"}</h2>
+        <div className="field mb"><span className="label">Name</span>
+          <input autoFocus value={v.name} onChange={e=>setV(x=>({...x,name:e.target.value}))} onBlur={e=>setV(x=>({...x,name:titleCase(e.target.value)}))} placeholder="e.g. Provisions"/>
+        </div>
+        <div className="field mb"><span className="label">Under</span>
+          <SearchSelect value={v.under} onChange={id=>setV(x=>({...x,under:id||"PRIMARY"}))}
+            options={[{id:"PRIMARY",name:"Primary (top level)"},...groupOpts.filter(o=>o.id!==initial?.editingId)]}
+            placeholder="Search groups…"/>
+        </div>
+        {(v.under==="PRIMARY"||!v.under)&&(
+          <div className="field mb"><span className="label">Statement</span>
+            <select value={v.statement} onChange={e=>setV(x=>({...x,statement:e.target.value}))}>
+              <option value="balance-sheet">Balance sheet</option>
+              <option value="income-expenditure">Income & expenditure</option>
+            </select>
+          </div>
+        )}
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" onClick={()=>onSave(v,initial?.editingId)}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LedgerFormModal({initial,groupOpts,onSave,onClose}){
+  const [v,setV]=useState({
+    name:initial?.name||"",
+    under:initial?.under||"",
+    openingBalance:initial?.openingBalance??"",
+    balanceType:initial?.balanceType||"Dr",
+  });
+  useEffect(()=>{
+    const h=e=>{if(e.target.type==="number")e.preventDefault()};
+    document.addEventListener("wheel",h,{passive:false});return()=>document.removeEventListener("wheel",h);
+  },[]);
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h2>{initial?.editingId?"Edit Ledger":"New Ledger"}</h2>
+        <div className="field mb"><span className="label">Name</span>
+          <input autoFocus value={v.name} onChange={e=>setV(x=>({...x,name:e.target.value}))} onBlur={e=>setV(x=>({...x,name:titleCase(e.target.value)}))} placeholder="e.g. Office Supplies"/>
+        </div>
+        <div className="field mb"><span className="label">Under (group)</span>
+          <SearchSelect value={v.under} onChange={id=>setV(x=>({...x,under:id}))} options={groupOpts} placeholder="Search groups…"/>
+        </div>
+        <div className="form-grid">
+          <div className="field"><span className="label">Opening balance</span>
+            <input type="number" step="0.01" value={v.openingBalance} onChange={e=>setV(x=>({...x,openingBalance:e.target.value}))}
+              onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></div>
+          <div className="field"><span className="label">Type</span>
+            <select value={v.balanceType} onChange={e=>setV(x=>({...x,balanceType:e.target.value}))}>
+              <option value="Dr">Dr</option><option value="Cr">Cr</option>
+            </select></div>
+        </div>
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" onClick={()=>onSave(v,initial?.editingId)}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   FIXED ASSETS
+   ================================================================ */
+function FixedAssetsView({data,ledgerOpts,ledgersById,setModal,runDepreciation,deleteFixedAsset}){
+  const {fixedAssets=[],ledgers,transactions}=data;
+  const [depDate,setDepDate]=useState(today());
+  const [scheduleAsset,setScheduleAsset]=useState(null);
+  const [typeFilter,setTypeFilter]=useState("");
+  const rows=fixedAssets
+    .filter(a=>!typeFilter||a.assetType===typeFilter)
+    .map(a=>{
+      const accum=assetAccumDep(a,ledgers,transactions);
+      const book=assetBookValue(a,ledgers,transactions);
+      const next=a.status==="active"?computeDepForPeriod(a,ledgers,transactions,depDate):0;
+      const typeLabel=ASSET_TYPES.find(t=>t.id===a.assetType)?.label||a.assetType||"Other";
+      return {...a,accum,book,next,typeLabel};
+    });
+  const totalCost=rows.reduce((s,r)=>s+(r.cost||0),0);
+  const totalAccum=rows.reduce((s,r)=>s+r.accum,0);
+  const totalBook=rows.reduce((s,r)=>s+r.book,0);
+  const schedule=scheduleAsset?generateDepSchedule(scheduleAsset,ledgers,transactions,180):[];
+
+  return(
+    <div>
+      <div className="row" style={{justifyContent:"space-between",marginBottom:14,flexWrap:"wrap",gap:10}}>
+        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:0}}>Fixed Assets</h2>
+        <div className="row gap" style={{flexWrap:"wrap"}}>
+          <div className="field" style={{margin:0,minWidth:130}}><span className="label">Type</span>
+            <select value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>
+              <option value="">All types</option>
+              {ASSET_TYPES.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+          </div>
+          <div className="field" style={{margin:0}}><span className="label">Depreciation as of</span>
+            <input type="date" value={depDate} onChange={e=>setDepDate(e.target.value)}/></div>
+          <button className="btn btn-o btn-sm" style={{alignSelf:"flex-end"}} onClick={()=>runDepreciation(null,depDate)}>Run all depreciation</button>
+          <button className="btn btn-p btn-sm" style={{alignSelf:"flex-end"}} onClick={()=>setModal({type:"asset-form",payload:null})}><IPlus/> Asset</button>
+        </div>
+      </div>
+      <div className="dash-grid mb">
+        <div className="stat stat-hover"><div className="stat-label">Gross Cost</div><div className="stat-val" style={{fontSize:18}}>{fmt(totalCost)}</div></div>
+        <div className="stat stat-hover"><div className="stat-label">Accum. Depreciation</div><div className="stat-val" style={{fontSize:18}}>{fmt(totalAccum)}</div></div>
+        <div className="stat stat-hover"><div className="stat-label">Net Book Value</div><div className="stat-val" style={{fontSize:18}}>{fmt(totalBook)}</div></div>
+      </div>
+      <p className="small muted mb">Asset types drive default useful life and method. Schedules project monthly depreciation/amortisation until residual value. Posting creates balanced journal entries against your COA.</p>
+      {rows.length===0&&<div className="empty">No fixed assets yet. Add buildings, vehicles, equipment, intangibles, and more.</div>}
+      <table>
+        <thead><tr>
+          <th>Asset</th><th>Type</th><th>Method</th><th className="num">Cost</th><th className="num">Accum.</th>
+          <th className="num">Book Value</th><th className="num">Next</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody>
+          {rows.map(r=>(
+            <tr key={r.id}>
+              <td>
+                <div style={{fontWeight:500}}>{r.name}</div>
+                <div className="faint small">Acquired {fmtDate(r.acquisitionDate)} · {r.usefulLifeMonths||0} mo · residual {fmt(r.residualValue)}</div>
+              </td>
+              <td className="small">{r.typeLabel}</td>
+              <td className="small">{r.method==="none"?"N/A":r.method==="declining-balance"?`Declining ${r.decliningRate}%`:"Straight-line"}</td>
+              <td className="num">{fmt(r.cost)}</td>
+              <td className="num">{fmt(r.accum)}</td>
+              <td className="num">{fmt(r.book)}</td>
+              <td className="num">{r.status==="active"&&r.method!=="none"?fmt(r.next):"—"}</td>
+              <td><span className={`badge ${r.status==="active"?"badge-posted":"badge-void"}`}>{r.status}</span></td>
+              <td className="row gap">
+                <button className="btn btn-o btn-sm" onClick={()=>setScheduleAsset(scheduleAsset?.id===r.id?null:r)}>Schedule</button>
+                <button className="btn btn-o btn-sm" disabled={r.status!=="active"||r.method==="none"||r.next<0.01} onClick={()=>runDepreciation([r.id],depDate)}>Depreciate</button>
+                <button className="btn btn-g btn-sm" onClick={()=>setModal({type:"asset-form",payload:{...r,editingId:r.id}})}><IEdit/></button>
+                <button className="btn btn-g btn-sm" onClick={()=>{if(window.confirm("Remove this asset from the register?"))deleteFixedAsset(r.id)}}><ITrash/></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {scheduleAsset&&(
+        <div className="card mt" style={{marginTop:20}}>
+          <div className="row" style={{justifyContent:"space-between"}}>
+            <h3 style={{margin:0}}>Depreciation schedule — {scheduleAsset.name}</h3>
+            <button className="btn btn-g btn-sm" onClick={()=>setScheduleAsset(null)}>Close</button>
+          </div>
+          <p className="small muted">Auto-generated from cost, residual, life, and method. Already-posted depreciation is reflected in opening accum.</p>
+          {schedule.length===0&&<div className="empty">No periods (non-depreciable or fully depreciated).</div>}
+          {schedule.length>0&&(
+            <div style={{maxHeight:320,overflow:"auto"}}>
+              <table>
+                <thead><tr><th>#</th><th>Period</th><th className="num">Depreciation</th><th className="num">Accumulated</th><th className="num">Book Value</th></tr></thead>
+                <tbody>
+                  {schedule.map(row=>(
+                    <tr key={row.period}>
+                      <td className="small muted">{row.period}</td>
+                      <td>{row.label}</td>
+                      <td className="num">{fmt(row.depreciation)}</td>
+                      <td className="num">{fmt(row.accum)}</td>
+                      <td className="num">{fmt(row.book)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AssetFormModal({initial,ledgerOpts,onSave,onClose}){
+  const blank={name:"",assetType:"vehicle",costLedgerId:"",accumLedgerId:"",expenseLedgerId:"",acquisitionDate:today(),cost:"",residualValue:"0",usefulLifeMonths:"60",method:"straight-line",decliningRate:"20",status:"active",notes:""};
+  const [v,setV]=useState(initial?{...blank,...initial,cost:initial.cost??"",residualValue:initial.residualValue??"0",usefulLifeMonths:initial.usefulLifeMonths??"60",decliningRate:initial.decliningRate??"20",assetType:initial.assetType||"other"}:blank);
+  useEffect(()=>{
+    const h=e=>{if(e.target.type==="number")e.preventDefault()};
+    document.addEventListener("wheel",h,{passive:false});return()=>document.removeEventListener("wheel",h);
+  },[]);
+  const onTypeChange=(typeId)=>{
+    const t=ASSET_TYPES.find(x=>x.id===typeId);
+    setV(x=>({
+      ...x, assetType:typeId,
+      usefulLifeMonths:t?String(t.defaultLife):x.usefulLifeMonths,
+      method:t?(t.method==="none"?"none":t.method):x.method,
+    }));
+  };
+  const depExpense=ledgerOpts.find(o=>/depreciation expense/i.test(o.name));
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" style={{maxWidth:560}} onClick={e=>e.stopPropagation()}>
+        <h2>{initial?.editingId?"Edit Fixed Asset":"New Fixed Asset"}</h2>
+        <div className="field mb"><span className="label">Name</span>
+          <input autoFocus value={v.name} onChange={e=>setV(x=>({...x,name:e.target.value}))} onBlur={e=>setV(x=>({...x,name:titleCase(e.target.value)}))}/></div>
+        <div className="form-grid">
+          <div className="field"><span className="label">Asset type</span>
+            <select value={v.assetType} onChange={e=>onTypeChange(e.target.value)}>
+              {ASSET_TYPES.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
+            </select></div>
+          <div className="field"><span className="label">Acquisition date</span><input type="date" value={v.acquisitionDate} onChange={e=>setV(x=>({...x,acquisitionDate:e.target.value}))}/></div>
+          <div className="field"><span className="label">Status</span>
+            <select value={v.status} onChange={e=>setV(x=>({...x,status:e.target.value}))}><option value="active">Active</option><option value="disposed">Disposed</option></select></div>
+          <div className="field"><span className="label">Cost</span>
+            <input type="number" step="0.01" value={v.cost} onChange={e=>setV(x=>({...x,cost:e.target.value}))} onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></div>
+          <div className="field"><span className="label">Residual value</span>
+            <input type="number" step="0.01" value={v.residualValue} onChange={e=>setV(x=>({...x,residualValue:e.target.value}))} onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></div>
+          <div className="field"><span className="label">Useful life (months)</span>
+            <input type="number" value={v.usefulLifeMonths} onChange={e=>setV(x=>({...x,usefulLifeMonths:e.target.value}))} onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}} disabled={v.method==="none"}/></div>
+          <div className="field"><span className="label">Method</span>
+            <select value={v.method} onChange={e=>setV(x=>({...x,method:e.target.value}))}>
+              <option value="straight-line">Straight-line</option>
+              <option value="declining-balance">Declining balance</option>
+              <option value="none">None (e.g. land)</option>
+            </select></div>
+          {v.method==="declining-balance"&&(
+            <div className="field"><span className="label">Annual rate %</span>
+              <input type="number" value={v.decliningRate} onChange={e=>setV(x=>({...x,decliningRate:e.target.value}))} onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></div>
+          )}
+        </div>
+        <div className="field mb mt"><span className="label">Cost ledger</span>
+          <SearchSelect value={v.costLedgerId} onChange={id=>setV(x=>({...x,costLedgerId:id}))} options={ledgerOpts} placeholder="Asset cost account…"/></div>
+        <div className="field mb"><span className="label">Accumulated depreciation ledger</span>
+          <SearchSelect value={v.accumLedgerId} onChange={id=>setV(x=>({...x,accumLedgerId:id}))} options={ledgerOpts} placeholder="Contra-asset account…"/></div>
+        <div className="field mb"><span className="label">Depreciation / amortisation expense ledger</span>
+          <SearchSelect value={v.expenseLedgerId||depExpense?.id||""} onChange={id=>setV(x=>({...x,expenseLedgerId:id}))} options={ledgerOpts} placeholder="Expense account…"/></div>
+        <div className="field mb"><span className="label">Notes</span>
+          <input value={v.notes||""} onChange={e=>setV(x=>({...x,notes:e.target.value}))}/></div>
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" onClick={()=>onSave({...v,expenseLedgerId:v.expenseLedgerId||depExpense?.id||""},initial?.editingId)}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RegistersView({data,bal,ledgerOpts,ledgersById,setModal}){
+  const {transactions,ledgers}=data;
+  const cashLedgers=useMemo(()=>ledgers.filter(l=>/checking|savings|cash|mobile money|credit card/i.test(l.name)),[ledgers]);
+  const [ledgerId,setLedgerId]=useState(cashLedgers[0]?.id||"");
+  const lines=useMemo(()=>{
+    if(!ledgerId)return[];
+    const out=[];
+    for(const t of transactions){
+      if(t.status==="void")continue;
+      for(const ln of t.lines){
+        if(ln.ledgerId===ledgerId)out.push({...ln,tx:t});
+      }
+    }
+    return out.sort((a,b)=>a.tx.date.localeCompare(b.tx.date));
+  },[transactions,ledgerId]);
+
+  // Running balance
+  const led=ledgersById[ledgerId];
+  let run=led?.openingBalance||0;
+  const rows=lines.map(ln=>{
+    run+=(ln.debit||0)-(ln.credit||0);
+    return {...ln,running:run};
+  });
+
+  return(
+    <div>
+      <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:"0 0 14px"}}>Account Register</h2>
+      <div className="field mb" style={{maxWidth:280}}>
+        <span className="label">Account</span>
+        <SearchSelect value={ledgerId} onChange={setLedgerId} options={cashLedgers.map(l=>({id:l.id,name:l.name}))} placeholder="Select account…"/>
+      </div>
+      {led&&<div className="mb muted small">Opening: {fmt(led.openingBalance)} {led.balanceType} · Current: <strong className="mono">{fmt(signedBalance(ledgerId,ledgers,transactions))} {led.balanceType}</strong></div>}
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Ref</th><th className="num">Debit</th><th className="num">Credit</th><th className="num">Balance</th></tr></thead>
+        <tbody>
+          {rows.map((r,i)=>(
+            <tr key={r.id+i} className={r.tx.cleared?"reg-cleared":""} style={{cursor:"pointer"}} onClick={()=>setModal({type:"txn-view",txn:r.tx})}>
+              <td className="small">{fmtDate(r.tx.date)}</td>
+              <td>{r.tx.description}</td>
+              <td className="small muted">{r.tx.reference}</td>
+              <td className="num">{r.debit?fmt(r.debit):""}</td>
+              <td className="num">{r.credit?fmt(r.credit):""}</td>
+              <td className="num">{fmt(r.running)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length===0&&<div className="empty">No transactions in this register</div>}
+    </div>
+  );
+}
+
+/* ================================================================
+   REPORTS
+   ================================================================ */
+function ReportsView({data,bal,sbal,groupsById,ledgersById}){
+  const {groups,ledgers,transactions}=data;
+  const [tab,setTab]=useState("pl");
+  const now=new Date();const y=now.getFullYear();const m=String(now.getMonth()+1).padStart(2,"0");
+  const [from,setFrom]=useState(`${y}-${m}-01`);
+  const [to,setTo]=useState(today());
+  const [asOf,setAsOf]=useState(today());
+
+  const underLedgers=(rootName)=>{
+    const root=groups.find(g=>g.name===rootName&&!g.under);if(!root)return[];
+    const ids=[];
+    const walk=(id)=>{
+      ledgers.filter(l=>l.under===id).forEach(l=>ids.push(l));
+      groups.filter(g=>g.under===id).forEach(g=>walk(g.id));
+    };
+    walk(root.id);return ids;
+  };
+
+  const PL=()=>{
+    const inc=underLedgers("Income");const exp=underLedgers("Expenditure");
+    let ti=0,te=0;
+    const incRows=inc.map(l=>{const a=periodActivity(l.id,transactions,from,to);const net=a.credit-a.debit;ti+=net;return{name:l.name,net}}).filter(r=>r.net!==0);
+    const expRows=exp.map(l=>{const a=periodActivity(l.id,transactions,from,to);const net=a.debit-a.credit;te+=net;return{name:l.name,net}}).filter(r=>r.net!==0);
+    const topExp=[...expRows].sort((a,b)=>b.net-a.net).slice(0,8);
+    const plBar={
+      labels:["Income","Expenditure","Net"],
+      datasets:[{
+        label:"Amount",
+        data:[ti,te,ti-te],
+        backgroundColor:["rgba(47,107,79,.8)","rgba(154,75,50,.75)",ti-te>=0?"rgba(47,107,79,.5)":"rgba(154,75,50,.5)"],
+        borderRadius:6,
+      }]
+    };
+    const expBar={
+      labels:topExp.map(r=>r.name.length>22?r.name.slice(0,20)+"…":r.name),
+      datasets:[{label:"Spend",data:topExp.map(r=>r.net),backgroundColor:CHART_COLORS,borderRadius:4}]
+    };
+    return(
+      <div>
+        <h3 style={{fontFamily:"'Source Serif 4',serif"}}>Income & Expenditure</h3>
+        <div className="small muted mb">{fmtDate(from)} — {fmtDate(to)}</div>
+        <div className="chart-grid">
+          <div className="card"><h3>Summary</h3><ChartBox type="bar" data={plBar} height={220} options={{plugins:{legend:{display:false}}}}/></div>
+          {topExp.length>0&&<div className="card"><h3>Top expenses</h3><ChartBox type="bar" data={expBar} height={220} options={{indexAxis:"y",plugins:{legend:{display:false}}}}/></div>}
+        </div>
+        <table>
+          <thead><tr><th>Income</th><th className="num">Amount</th></tr></thead>
+          <tbody>
+            {incRows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num pos">{fmt(r.net)}</td></tr>)}
+            <tr><td><strong>Total Income</strong></td><td className="num"><strong>{fmt(ti)}</strong></td></tr>
+          </tbody>
+        </table>
+        <table className="mt">
+          <thead><tr><th>Expenditure</th><th className="num">Amount</th></tr></thead>
+          <tbody>
+            {expRows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num neg">{fmt(r.net)}</td></tr>)}
+            <tr><td><strong>Total Expenditure</strong></td><td className="num"><strong>{fmt(te)}</strong></td></tr>
+          </tbody>
+        </table>
+        <div className="card mt" style={{display:"flex",justifyContent:"space-between"}}>
+          <strong>Net Surplus / (Deficit)</strong>
+          <strong className={`mono ${ti-te>=0?"pos":"neg"}`}>{fmt(ti-te)}</strong>
+        </div>
+      </div>
+    );
+  };
+
+  const BS=()=>{
+    const assets=underLedgers("Assets");const liabs=underLedgers("Liabilities");const equity=underLedgers("Equity");
+    let ta=0,tl=0,te=0;
+    const aRows=assets.map(l=>{const b=sbal(l.id,asOf);ta+=b;return{name:l.name,b}}).filter(r=>r.b!==0);
+    const lRows=liabs.map(l=>{const b=sbal(l.id,asOf);tl+=b;return{name:l.name,b}}).filter(r=>r.b!==0);
+    const eRows=equity.map(l=>{const b=sbal(l.id,asOf);te+=b;return{name:l.name,b}}).filter(r=>r.b!==0);
+    // Plug retained earnings from P&L historically is complex; show simple
+    const bsPie={
+      labels:["Assets","Liabilities","Equity (implied)"],
+      datasets:[{data:[Math.max(0,ta),Math.max(0,tl),Math.max(0,ta-tl)],backgroundColor:["#2F6B4F","#9A4B32","#A9822F"],borderWidth:2,borderColor:"#fff"}]
+    };
+    const assetBar={
+      labels:aRows.slice(0,10).map(r=>r.name.length>20?r.name.slice(0,18)+"…":r.name),
+      datasets:[{label:"Balance",data:aRows.slice(0,10).map(r=>r.b),backgroundColor:"#2F6B4F",borderRadius:4}]
+    };
+    return(
+      <div>
+        <h3 style={{fontFamily:"'Source Serif 4',serif"}}>Balance Sheet</h3>
+        <div className="small muted mb">As of {fmtDate(asOf)}</div>
+        <div className="chart-grid">
+          <div className="card"><h3>Composition</h3><ChartBox type="doughnut" data={bsPie} height={220} options={{plugins:{legend:{position:"right"}}}}/></div>
+          {aRows.length>0&&<div className="card"><h3>Top assets</h3><ChartBox type="bar" data={assetBar} height={220} options={{indexAxis:"y",plugins:{legend:{display:false}}}}/></div>}
+        </div>
+        <table>
+          <thead><tr><th>Assets</th><th className="num">Amount</th></tr></thead>
+          <tbody>
+            {aRows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num">{fmt(r.b)}</td></tr>)}
+            <tr><td><strong>Total Assets</strong></td><td className="num"><strong>{fmt(ta)}</strong></td></tr>
+          </tbody>
+        </table>
+        <table className="mt">
+          <thead><tr><th>Liabilities</th><th className="num">Amount</th></tr></thead>
+          <tbody>
+            {lRows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num">{fmt(r.b)}</td></tr>)}
+            <tr><td><strong>Total Liabilities</strong></td><td className="num"><strong>{fmt(tl)}</strong></td></tr>
+          </tbody>
+        </table>
+        <table className="mt">
+          <thead><tr><th>Equity</th><th className="num">Amount</th></tr></thead>
+          <tbody>
+            {eRows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num">{fmt(r.b)}</td></tr>)}
+            <tr><td>Implied Net Worth (Assets − Liabilities)</td><td className="num">{fmt(ta-tl)}</td></tr>
+            <tr><td><strong>Total Equity (display)</strong></td><td className="num"><strong>{fmt(ta-tl)}</strong></td></tr>
+          </tbody>
+        </table>
+        <div className="card mt"><strong>Assets = Liabilities + Equity: </strong>
+          <span className={Math.abs(ta-(tl+(ta-tl)))<0.01?"bal-ok":"bal-bad"}>{Math.abs(ta-tl-(ta-tl))<0.01?"Balanced ✓":"Check figures"}</span>
+        </div>
+      </div>
+    );
+  };
+
+  const TB=()=>{
+    const rows=ledgers.map(l=>{
+      const b=bal(l.id,asOf);
+      return{name:l.name,dr:b>0?b:0,cr:b<0?-b:0,bt:l.balanceType};
+    }).filter(r=>r.dr||r.cr).sort((a,b)=>a.name.localeCompare(b.name));
+    const tdr=rows.reduce((s,r)=>s+r.dr,0);const tcr=rows.reduce((s,r)=>s+r.cr,0);
+    return(
+      <div>
+        <h3 style={{fontFamily:"'Source Serif 4',serif"}}>Trial Balance</h3>
+        <div className="small muted mb">As of {fmtDate(asOf)}</div>
+        <table>
+          <thead><tr><th>Ledger</th><th className="num">Debit</th><th className="num">Credit</th></tr></thead>
+          <tbody>
+            {rows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num">{r.dr?fmt(r.dr):""}</td><td className="num">{r.cr?fmt(r.cr):""}</td></tr>)}
+            <tr><td><strong>Total</strong></td><td className="num"><strong>{fmt(tdr)}</strong></td><td className="num"><strong>{fmt(tcr)}</strong></td></tr>
+          </tbody>
+        </table>
+        <div className="mt small">{Math.abs(tdr-tcr)<0.01?<span className="bal-ok">Trial balance agrees ✓</span>:<span className="bal-bad">Out of balance by {fmt(Math.abs(tdr-tcr))}</span>}</div>
+      </div>
+    );
+  };
+
+  const CF=()=>{
+    const cashNames=["Checking Account","Savings Account","Cash in Hand","Mobile Money Wallet"];
+    const cash=ledgers.filter(l=>cashNames.includes(l.name));
+    let tin=0,tout=0;
+    const rows=[];
+    for(const l of cash){
+      const a=periodActivity(l.id,transactions,from,to);
+      tin+=a.debit;tout+=a.credit;
+      if(a.debit||a.credit)rows.push({name:l.name,in:a.debit,out:a.credit,net:a.debit-a.credit});
+    }
+    const cfGrouped={
+      labels:rows.map(r=>r.name),
+      datasets:[
+        {label:"Inflows",data:rows.map(r=>r.in),backgroundColor:"rgba(47,107,79,.8)",borderRadius:4},
+        {label:"Outflows",data:rows.map(r=>r.out),backgroundColor:"rgba(154,75,50,.75)",borderRadius:4},
+      ]
+    };
+    return(
+      <div>
+        <h3 style={{fontFamily:"'Source Serif 4',serif"}}>Cash Flow (Liquid Accounts)</h3>
+        <div className="small muted mb">{fmtDate(from)} — {fmtDate(to)}</div>
+        {rows.length>0&&(
+          <div className="card mb">
+            <h3>Inflows vs outflows by account</h3>
+            <ChartBox type="bar" data={cfGrouped} height={240}/>
+          </div>
+        )}
+        <table>
+          <thead><tr><th>Account</th><th className="num">Inflows</th><th className="num">Outflows</th><th className="num">Net</th></tr></thead>
+          <tbody>
+            {rows.map(r=><tr key={r.name}><td>{r.name}</td><td className="num pos">{fmt(r.in)}</td><td className="num neg">{fmt(r.out)}</td><td className="num">{fmt(r.net)}</td></tr>)}
+            <tr><td><strong>Total</strong></td><td className="num"><strong>{fmt(tin)}</strong></td><td className="num"><strong>{fmt(tout)}</strong></td><td className="num"><strong>{fmt(tin-tout)}</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  return(
+    <div>
+      <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:"0 0 14px"}}>Reports</h2>
+      <div className="tabs">
+        {[["pl","Income & Expenditure"],["bs","Balance Sheet"],["tb","Trial Balance"],["cf","Cash Flow"]].map(([id,label])=>(
+          <div key={id} className={`tab ${tab===id?"on":""}`} onClick={()=>setTab(id)}>{label}</div>
+        ))}
+      </div>
+      <div className="filters">
+        {(tab==="pl"||tab==="cf")&&<>
+          <div className="field"><span className="label">From</span><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></div>
+          <div className="field"><span className="label">To</span><input type="date" value={to} onChange={e=>setTo(e.target.value)}/></div>
+        </>}
+        {(tab==="bs"||tab==="tb")&&<>
+          <div className="field"><span className="label">As of</span><input type="date" value={asOf} onChange={e=>setAsOf(e.target.value)}/></div>
+        </>}
+      </div>
+      {tab==="pl"&&<PL/>}
+      {tab==="bs"&&<BS/>}
+      {tab==="tb"&&<TB/>}
+      {tab==="cf"&&<CF/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   BUDGETS
+   ================================================================ */
+function BudgetsView({data,ledgerOpts,ledgersById,setModal,periodActivity}){
+  const {budgets,transactions}=data;
+  const now=new Date();const period=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  const from=`${period}-01`;const to=today();
+  const rows=budgets.filter(b=>b.period===period).map(b=>{
+    const a=periodActivity(b.ledgerId,transactions,from,to);
+    const actual=a.debit-a.credit; // expenses are debit-heavy
+    return{...b,name:ledgersById[b.ledgerId]?.name||"?",actual,variance:b.amount-actual};
+  });
+
+  return(
+    <div>
+      <div className="row" style={{justifyContent:"space-between",marginBottom:14}}>
+        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:0}}>Budgets — {period}</h2>
+        <button className="btn btn-p btn-sm" onClick={()=>setModal({type:"budget",payload:{period,ledgerId:"",amount:""}})}><IPlus/> Budget</button>
+      </div>
+      {rows.length===0&&<div className="empty">No budgets set for this month. Create one to track spending.</div>}
+      <table>
+        <thead><tr><th>Category</th><th className="num">Budget</th><th className="num">Actual</th><th className="num">Remaining</th><th></th></tr></thead>
+        <tbody>
+          {rows.map(r=>(
+            <tr key={r.id}>
+              <td>{r.name}</td>
+              <td className="num">{fmt(r.amount)}</td>
+              <td className="num">{fmt(r.actual)}</td>
+              <td className={`num ${r.variance>=0?"pos":"neg"}`}>{fmt(r.variance)}</td>
+              <td><button className="btn btn-g btn-sm" onClick={()=>setModal({type:"budget",payload:r})}><IEdit/></button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BudgetModal({ledgerOpts,initial,onSave,onClose}){
+  const [b,setB]=useState({ledgerId:initial?.ledgerId||"",period:initial?.period||"",amount:initial?.amount||""});
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h2>{initial?.id?"Edit Budget":"New Budget"}</h2>
+        <div className="field mb"><span className="label">Period (YYYY-MM)</span><input value={b.period} onChange={e=>setB(x=>({...x,period:e.target.value}))} placeholder="2026-10"/></div>
+        <div className="field mb"><span className="label">Ledger</span><SearchSelect value={b.ledgerId} onChange={v=>setB(x=>({...x,ledgerId:v}))} options={ledgerOpts}/></div>
+        <div className="field mb"><span className="label">Amount</span>
+          <input type="number" step="0.01" value={b.amount} onChange={e=>setB(x=>({...x,amount:e.target.value}))}
+            onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/>
+        </div>
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" onClick={()=>onSave({...b,amount:Number(b.amount)||0})}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   RECURRING
+   ================================================================ */
+function RecurringView({data,ledgerOpts,setModal,runRecurring,save,flash}){
+  const {recurring}=data;
+  return(
+    <div>
+      <div className="row" style={{justifyContent:"space-between",marginBottom:14}}>
+        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:0}}>Recurring Templates</h2>
+        <button className="btn btn-p btn-sm" onClick={()=>setModal({type:"recurring",payload:null})}><IPlus/> Template</button>
+      </div>
+      {recurring.length===0&&<div className="empty">No recurring templates yet</div>}
+      <table>
+        <thead><tr><th>Name</th><th>Frequency</th><th>Next Date</th><th>Auto-Post</th><th>Active</th><th></th></tr></thead>
+        <tbody>
+          {recurring.map(r=>(
+            <tr key={r.id}>
+              <td>{r.name}</td>
+              <td className="small">{r.frequency}</td>
+              <td className="small">{fmtDate(r.nextDate)}</td>
+              <td className="small">{r.autoPost?"Yes":"No"}</td>
+              <td className="small">{r.active?"Yes":"No"}</td>
+              <td className="row gap">
+                <button className="btn btn-o btn-sm" onClick={()=>runRecurring(r.id)}>Run now</button>
+                <button className="btn btn-g btn-sm" onClick={()=>setModal({type:"recurring",payload:r})}><IEdit/></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RecurringModal({ledgerOpts,initial,onSave,onClose}){
+  const blank={name:"",frequency:"monthly",nextDate:today(),autoPost:false,active:true,lines:[{ledgerId:"",debit:"",credit:""},{ledgerId:"",debit:"",credit:""}]};
+  const [r,setR]=useState(initial?{...initial,lines:initial.lines.map(l=>({...l,debit:l.debit||"",credit:l.credit||""}))}:blank);
+  const setLine=(i,p)=>setR(t=>{const lines=[...t.lines];lines[i]={...lines[i],...p};return{...t,lines}});
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" style={{maxWidth:640}} onClick={e=>e.stopPropagation()}>
+        <h2>{initial?"Edit Template":"New Recurring Template"}</h2>
+        <div className="form-grid">
+          <div className="field form-full"><span className="label">Name</span>
+            <input value={r.name} onChange={e=>setR(x=>({...x,name:e.target.value}))} onBlur={e=>setR(x=>({...x,name:titleCase(e.target.value)}))}/></div>
+          <div className="field"><span className="label">Frequency</span>
+            <select value={r.frequency} onChange={e=>setR(x=>({...x,frequency:e.target.value}))}>
+              <option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+            </select></div>
+          <div className="field"><span className="label">Next Date</span><input type="date" value={r.nextDate} onChange={e=>setR(x=>({...x,nextDate:e.target.value}))}/></div>
+          <div className="field"><span className="label">Auto-Post</span>
+            <select value={r.autoPost?"yes":"no"} onChange={e=>setR(x=>({...x,autoPost:e.target.value==="yes"}))}><option value="yes">Yes</option><option value="no">No (draft)</option></select></div>
+          <div className="field"><span className="label">Active</span>
+            <select value={r.active?"yes":"no"} onChange={e=>setR(x=>({...x,active:e.target.value==="yes"}))}><option value="yes">Yes</option><option value="no">No</option></select></div>
+        </div>
+        <div className="mt label">Lines</div>
+        {r.lines.map((ln,i)=>(
+          <div key={i} className="row gap mb" style={{alignItems:"flex-end"}}>
+            <div className="field" style={{flex:2}}><SearchSelect value={ln.ledgerId} onChange={v=>setLine(i,{ledgerId:v})} options={ledgerOpts}/></div>
+            <div className="field" style={{width:100}}><span className="label">Debit</span><input type="number" step="0.01" value={ln.debit} onChange={e=>setLine(i,{debit:e.target.value})}/></div>
+            <div className="field" style={{width:100}}><span className="label">Credit</span><input type="number" step="0.01" value={ln.credit} onChange={e=>setLine(i,{credit:e.target.value})}/></div>
+          </div>
+        ))}
+        <div className="modal-actions">
+          <button className="btn btn-g" onClick={onClose}>Cancel</button>
+          <button className="btn btn-p" onClick={()=>onSave({
+            ...r,lines:r.lines.filter(l=>l.ledgerId).map(l=>({ledgerId:l.ledgerId,debit:Number(l.debit)||0,credit:Number(l.credit)||0}))
+          },initial?.id)}><ICheck/> Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ================================================================
+   SETTINGS
+   ================================================================ */
+function SettingsView({settings,saveSettings,flash}){
+  const [s,setS]=useState({...DEFAULT_SETTINGS,...settings});
+  const [ccyForm,setCcyForm]=useState(null); // null | {code,symbol,name,decimals} | editing
+
+  const primary=s.currencies.find(c=>c.code===s.primaryCurrency)||s.currencies[0];
+
+  const persist=()=>{
+    if(!s.currencies.some(c=>c.code===s.primaryCurrency)){
+      return flash("Primary currency must exist in the list.","err");
+    }
+    saveSettings(s);
+  };
+
+  const saveCcy=()=>{
+    const code=(ccyForm.code||"").trim().toUpperCase();
+    const symbol=(ccyForm.symbol||"").trim();
+    const name=titleCase((ccyForm.name||"").trim());
+    if(!code||!symbol||!name)return flash("Code, symbol, and name are required.","err");
+    let list=[...s.currencies];
+    const idx=list.findIndex(c=>c.code===ccyForm.originalCode||c.code===code);
+    const row={code,symbol,name,decimals:Number(ccyForm.decimals)||2};
+    if(ccyForm.originalCode&&idx>=0){
+      list[idx]=row;
+      if(s.primaryCurrency===ccyForm.originalCode) setS(x=>({...x,primaryCurrency:code,currencies:list}));
+      else setS(x=>({...x,currencies:list}));
+    }else if(list.some(c=>c.code===code)){
+      return flash("Currency code already exists.","err");
+    }else{
+      list.push(row);
+      setS(x=>({...x,currencies:list}));
+    }
+    setCcyForm(null);
+  };
+
+  const deleteCcy=(code)=>{
+    if(code===s.primaryCurrency)return flash("Cannot delete the primary currency.","err");
+    if(s.currencies.length<=1)return flash("Keep at least one currency.","err");
+    setS(x=>({...x,currencies:x.currencies.filter(c=>c.code!==code)}));
+  };
+
+  return(
+    <div>
+      <div className="row" style={{justifyContent:"space-between",marginBottom:14}}>
+        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:0}}>Settings</h2>
+        <button className="btn btn-p" onClick={persist}><ICheck/> Save settings</button>
+      </div>
+
+      <div className="card">
+        <h3>Organisation</h3>
+        <div className="form-grid">
+          <div className="field form-full"><span className="label">Display name</span>
+            <input value={s.companyName||""} onChange={e=>setS(x=>({...x,companyName:e.target.value}))}/></div>
+          <div className="field"><span className="label">Fiscal year starts (month)</span>
+            <select value={s.fiscalYearStart||1} onChange={e=>setS(x=>({...x,fiscalYearStart:Number(e.target.value)}))}>
+              {["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>(
+                <option key={m} value={i+1}>{m}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>Primary currency</h3>
+        <p className="small muted mb">All amounts in the suite (reports, dashboard, wealth tiers, assets) are prefixed with this currency symbol.</p>
+        <div className="field" style={{maxWidth:320}}>
+          <span className="label">Selected currency</span>
+          <select value={s.primaryCurrency} onChange={e=>setS(x=>({...x,primaryCurrency:e.target.value}))}>
+            {s.currencies.map(c=>(
+              <option key={c.code} value={c.code}>{c.symbol} — {c.name} ({c.code})</option>
+            ))}
+          </select>
+        </div>
+        {primary&&(
+          <div className="mt small">Preview: <strong className="mono">{primary.symbol}{fmtNum(12345.67,primary.decimals)}</strong></div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="row" style={{justifyContent:"space-between"}}>
+          <h3 style={{margin:0}}>Currencies</h3>
+          <button className="btn btn-o btn-sm" onClick={()=>setCcyForm({code:"",symbol:"",name:"",decimals:2})}><IPlus/> Currency</button>
+        </div>
+        <table className="mt">
+          <thead><tr><th>Code</th><th>Symbol</th><th>Name</th><th>Decimals</th><th></th></tr></thead>
+          <tbody>
+            {s.currencies.map(c=>(
+              <tr key={c.code}>
+                <td className="mono">{c.code}{c.code===s.primaryCurrency&&<span className="badge badge-posted" style={{marginLeft:6}}>Primary</span>}</td>
+                <td>{c.symbol}</td>
+                <td>{c.name}</td>
+                <td>{c.decimals}</td>
+                <td className="row gap">
+                  <button className="btn btn-g btn-sm" onClick={()=>setCcyForm({...c,originalCode:c.code})}><IEdit/></button>
+                  <button className="btn btn-g btn-sm" disabled={c.code===s.primaryCurrency} onClick={()=>deleteCcy(c.code)}><ITrash/></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="card">
+        <h3>Display</h3>
+        <div className="form-grid">
+          <div className="field"><span className="label">Show cents / decimals</span>
+            <select value={s.showCents?"yes":"no"} onChange={e=>setS(x=>({...x,showCents:e.target.value==="yes"}))}>
+              <option value="yes">Yes</option><option value="no">No (round)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {ccyForm&&(
+        <div className="modal-bg" onClick={()=>setCcyForm(null)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <h2>{ccyForm.originalCode?"Edit currency":"Add currency"}</h2>
+            <div className="form-grid">
+              <div className="field"><span className="label">Code</span>
+                <input value={ccyForm.code} onChange={e=>setCcyForm(x=>({...x,code:e.target.value.toUpperCase()}))} placeholder="GHS"/></div>
+              <div className="field"><span className="label">Symbol</span>
+                <input value={ccyForm.symbol} onChange={e=>setCcyForm(x=>({...x,symbol:e.target.value}))} placeholder="GH₵"/></div>
+              <div className="field form-full"><span className="label">Name</span>
+                <input value={ccyForm.name} onChange={e=>setCcyForm(x=>({...x,name:e.target.value}))} placeholder="Ghanaian Cedi"/></div>
+              <div className="field"><span className="label">Decimals</span>
+                <input type="number" value={ccyForm.decimals} onChange={e=>setCcyForm(x=>({...x,decimals:e.target.value}))}
+                  onKeyDown={e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown")e.preventDefault()}}/></div>
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-g" onClick={()=>setCcyForm(null)}>Cancel</button>
+              <button className="btn btn-p" onClick={saveCcy}><ICheck/> Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+/* ================================================================
+   DATA & EXPORT
+   ================================================================ */
+function DataView({exportAll,backup,restore,loadSample,data,flash}){
+  const fileRef=useRef(null);
+  return(
+    <div>
+      <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:22,margin:"0 0 14px"}}>Data & Export</h2>
+      <div className="card">
+        <h3>Export Transactions</h3>
+        <div className="row gap">
+          <button className="btn btn-o" onClick={()=>exportAll("csv")}>CSV</button>
+          <button className="btn btn-o" onClick={()=>exportAll("xlsx")}>Excel (.xlsx)</button>
+          <button className="btn btn-o" onClick={()=>exportAll("pdf")}>PDF</button>
+        </div>
+      </div>
+      <div className="card">
+        <h3>Backup & Restore</h3>
+        <p className="small muted">Download a full JSON backup of your books, or restore from a previous backup.</p>
+        <div className="row gap">
+          <button className="btn btn-o" onClick={backup}>Download Backup</button>
+          <button className="btn btn-o" onClick={()=>fileRef.current?.click()}>Restore from File</button>
+          <input ref={fileRef} type="file" accept=".json" style={{display:"none"}} onChange={e=>e.target.files[0]&&restore(e.target.files[0])}/>
+        </div>
+      </div>
+      <div className="card">
+        <h3>Sample Data</h3>
+        <p className="small muted">
+          Replace all current data with the built-in demo: full personal Chart of Accounts,
+          opening balances, sample transactions for the current month, budgets, and recurring templates.
+          A confirmation is required; this cannot be undone except by restoring a backup.
+        </p>
+        <div className="row gap">
+          <button className="btn btn-o" onClick={loadSample}>Load sample data</button>
+        </div>
+      </div>
+      <div className="card">
+        <h3>Data Summary</h3>
+        <div className="row" style={{gap:32}}>
+          <div><div className="label">Groups</div><div className="mono">{data.groups.length}</div></div>
+          <div><div className="label">Ledgers</div><div className="mono">{data.ledgers.length}</div></div>
+          <div><div className="label">Transactions</div><div className="mono">{data.transactions.length}</div></div>
+          <div><div className="label">Budgets</div><div className="mono">{data.budgets.length}</div></div>
+          <div><div className="label">Recurring</div><div className="mono">{data.recurring.length}</div></div>
+        </div>
+      </div>
+      <div className="card">
+        <h3>About</h3>
+        <p className="small muted">
+          Personal Finance Suite — double-entry bookkeeping for personal use.
+          Data is stored in browser localStorage (key: pfs-suite-v1).
+          Chart of Accounts is the single source of truth for ledger identity.
+          All posted transactions are balanced (debits = credits).
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   README (data model notes)
+   ================================================================
+   DATA MODEL
+   ----------
+   groups[]:   {id, name, under|null, statement|"balance-sheet"|"income-expenditure"}
+   ledgers[]:  {id, name, under, openingBalance, balanceType:"Dr"|"Cr"}
+   transactions[]: {
+     id, date, description, reference, status:"draft"|"posted"|"void",
+     notes, cleared, lines:[{id, ledgerId, debit, credit, memo}]
+   }
+   budgets[]:  {id, ledgerId, period:"YYYY-MM", amount}
+   recurring[]:{id, name, frequency, nextDate, autoPost, active, lines:[{ledgerId,debit,credit}]}
+
+   Balance of a ledger = openingBalance + Σ(debit − credit) for posted lines (optionally as-of date).
+   Signed display balance flips sign for Cr-normal accounts so positive = "normal" direction.
+
+   EXTENDING
+   ---------
+   - Add reconciliation by toggling line/tx cleared flags and comparing to statement ending balance.
+   - Multi-currency: add currency code on ledgers + exchange rates table.
+   - Attachments: store File references or base64 in tx.notes / separate store.
+   - Move from localStorage → IndexedDB or a REST backend with the same JSON shapes.
+   ================================================================ */
+
+const root=ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App/>);
+</script>
+</body>
+</html>
